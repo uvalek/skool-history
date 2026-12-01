@@ -1,8 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Download, FileText, ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Download,
+  FileText,
+} from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { VideoCarousel } from "@/components/video-carousel";
 import { UltimaActualizacion } from "@/components/ultima-actualizacion";
@@ -27,6 +33,7 @@ interface UnidadDetailProps {
 export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const vistos = useVistos();
+  const contenidoRef = useRef<HTMLElement>(null);
 
   // La lista se agrupa por tipo de material: la teoria primero, la
   // bibliografia al final. Antes todo venia seguido y el alumno no podia
@@ -66,10 +73,29 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
     if (i > 0) setSelectedIndex(i);
   }, [unidad.id, ordenados]);
 
-  function seleccionar(index: number, recursoId: string) {
+  function seleccionar(index: number) {
+    const recurso = ordenados[index];
+    if (!recurso) return;
+
     setSelectedIndex(index);
-    guardarUltimo(unidad.id, recursoId);
+    guardarUltimo(unidad.id, recurso.id);
+
+    // Traer el contenido a la vista, pero solo si hace falta. Al pulsar
+    // "Siguiente" se esta al final de un recurso largo y sin esto el
+    // siguiente empezaba fuera de pantalla; en cambio, si el contenido ya
+    // esta arriba, mover la pagina seria un salto gratuito.
+    const el = contenidoRef.current;
+    if (el && el.getBoundingClientRect().top < 0) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
+
+  // Recorrido secuencial, en el orden que se ve en la lista.
+  const anterior = selectedIndex > 0 ? ordenados[selectedIndex - 1] : null;
+  const siguiente =
+    selectedIndex < ordenados.length - 1
+      ? ordenados[selectedIndex + 1]
+      : null;
   const c = CATEGORIAS[unidad.categoria];
   // Forma que espera VideoCarousel y el resto de la vista.
   const theme = {
@@ -140,7 +166,7 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
                       {grupo.items.map(({ recurso, index }) => (
                         <button
                           key={recurso.id}
-                          onClick={() => seleccionar(index, recurso.id)}
+                          onClick={() => seleccionar(index)}
                           className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-all"
                           style={
                             selectedIndex === index
@@ -194,7 +220,7 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
         </aside>
 
         {/* Contenido principal - Video/Links */}
-        <main className="min-w-0 p-6 md:p-8">
+        <main ref={contenidoRef} className="min-w-0 p-6 md:p-8">
           {selectedRecurso ? (
             <div className="space-y-6">
               <div>
@@ -266,6 +292,66 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
                   <ReactMarkdown>{selectedRecurso.descripcion}</ReactMarkdown>
                 </div>
               )}
+
+              {/* Paso al siguiente recurso. Hasta ahora el unico camino era
+                  volver a la lista, y en el telefono esa lista esta arriba
+                  del todo: avanzar costaba subir, buscar y bajar otra vez.
+                  Se muestra el titulo del destino y no solo una flecha,
+                  porque saber que viene despues es parte de decidir si
+                  seguir ahora o dejarlo aqui. */}
+              <nav className="flex flex-wrap items-stretch justify-between gap-3 border-t ghost-border pt-6">
+                {anterior ? (
+                  <button
+                    type="button"
+                    onClick={() => seleccionar(selectedIndex - 1)}
+                    className="group flex min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:bg-ds-surface-container-low sm:max-w-[48%]"
+                  >
+                    <ArrowLeft className="h-4 w-4 shrink-0 text-ds-on-surface-variant transition-transform group-hover:-translate-x-0.5" />
+                    <span className="min-w-0">
+                      <span className="block text-xs text-ds-on-surface-variant">
+                        Anterior
+                      </span>
+                      <span className="block truncate text-sm font-semibold text-ds-on-surface">
+                        {anterior.titulo}
+                      </span>
+                    </span>
+                  </button>
+                ) : (
+                  // Hueco para que el boton de seguir no se vaya a la
+                  // izquierda cuando este es el primer recurso.
+                  <span aria-hidden />
+                )}
+
+                {siguiente ? (
+                  <button
+                    type="button"
+                    onClick={() => seleccionar(selectedIndex + 1)}
+                    className="group ml-auto flex min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-2 text-right transition-colors hover:bg-ds-surface-container-low sm:max-w-[48%]"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-xs text-ds-on-surface-variant">
+                        Siguiente
+                      </span>
+                      <span className="block truncate text-sm font-semibold text-ds-on-surface">
+                        {siguiente.titulo}
+                      </span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-ds-on-surface-variant transition-transform group-hover:translate-x-0.5" />
+                  </button>
+                ) : (
+                  // Final de la unidad. Sin esto el ultimo recurso era un
+                  // callejon sin salida; no dice "terminaste" porque haber
+                  // llegado al final de la lista no es haberla estudiado.
+                  <Link
+                    href={`/${unidad.categoria}`}
+                    className="ml-auto inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors hover:bg-ds-surface-container-low"
+                    style={{ color: theme.linkColor }}
+                  >
+                    Volver a {c.label}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                )}
+              </nav>
             </div>
           ) : (
             <div className="flex h-full items-center justify-center">
