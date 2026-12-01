@@ -529,6 +529,10 @@
     color: var(--ds-primary);
     text-decoration: underline;
     text-underline-offset: 2px;
+    /* La profesora pega enlaces de Drive sin acortar. Una URL es una sola
+       palabra de 90 caracteres: sin esto empujaba la pagina entera a lo
+       ancho en el telefono y se podia arrastrar de lado. */
+    overflow-wrap: anywhere;
   }
   .prose-ds a:hover {
     color: var(--ds-on-primary-container);
