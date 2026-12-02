@@ -27,10 +27,16 @@ import type { Recurso, Unidad } from "@/lib/types/database";
 interface UnidadDetailProps {
   unidad: Unidad;
   recursos: Recurso[];
+  /** Recurso que pidio la URL (?recurso=). Manda sobre el que se retoma. */
+  recursoInicial?: string | null;
 }
 
 
-export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
+export function UnidadDetail({
+  unidad,
+  recursos,
+  recursoInicial = null,
+}: UnidadDetailProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const vistos = useVistos();
   const contenidoRef = useRef<HTMLElement>(null);
@@ -63,15 +69,16 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
 
   const selectedRecurso = ordenados[selectedIndex] || null;
 
-  // Retoma el recurso donde se quedo. Va en un efecto y no en el estado
-  // inicial porque localStorage no existe en el servidor: leerlo al construir
-  // el estado haria que el HTML del servidor y el del cliente no coincidieran.
+  // Abre el recurso que pidio la URL o, si no pidio ninguno, retoma donde se
+  // quedo. Va en un efecto y no en el estado inicial porque localStorage no
+  // existe en el servidor: leerlo al construir el estado haria que el HTML del
+  // servidor y el del cliente no coincidieran.
   useEffect(() => {
-    const ultimo = leerUltimo(unidad.id);
-    if (!ultimo) return;
-    const i = ordenados.findIndex((r) => r.id === ultimo);
+    const objetivo = recursoInicial || leerUltimo(unidad.id);
+    if (!objetivo) return;
+    const i = ordenados.findIndex((r) => r.id === objetivo);
     if (i > 0) setSelectedIndex(i);
-  }, [unidad.id, ordenados]);
+  }, [unidad.id, ordenados, recursoInicial]);
 
   function seleccionar(index: number) {
     const recurso = ordenados[index];

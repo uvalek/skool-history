@@ -2,6 +2,10 @@ import { notFound } from "next/navigation";
 import { Navbar } from "@/components/navbar";
 import { HeroSection } from "@/components/hero-section";
 import { UnidadCard } from "@/components/unidad-card";
+import {
+  BuscadorCategoria,
+  type RecursoBuscable,
+} from "@/components/buscador-categoria";
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIAS, esCategoria } from "@/lib/categorias";
 import { tipoRecurso } from "@/lib/tipos-recurso";
@@ -40,11 +44,18 @@ export default async function CategoriaPage({
   const unidadIds = (unidades || []).map((u) => u.id);
   const idsQueCuentanPorUnidad: Record<string, string[]> = {};
   const totalPorUnidad: Record<string, number> = {};
+  // Lo minimo para que el buscador trabaje en el navegador: titulo y tipo.
+  // Las descripciones se quedan en el servidor, que son markdown largo.
+  const recursosBuscables: RecursoBuscable[] = [];
 
   if (unidadIds.length > 0) {
+    const titulosDeUnidad = new Map(
+      (unidades || []).map((u) => [u.id, u.titulo])
+    );
+
     const { data: filas } = await supabase
       .from("recursos")
-      .select("id, unidad_id, tipo")
+      .select("id, unidad_id, tipo, titulo")
       .in("unidad_id", unidadIds)
       .order("orden", { ascending: true });
 
@@ -53,6 +64,13 @@ export default async function CategoriaPage({
       if (tipoRecurso(fila.tipo).cuenta) {
         (idsQueCuentanPorUnidad[fila.unidad_id] ||= []).push(fila.id);
       }
+      recursosBuscables.push({
+        id: fila.id,
+        titulo: fila.titulo,
+        tipo: fila.tipo,
+        unidadId: fila.unidad_id,
+        unidadTitulo: titulosDeUnidad.get(fila.unidad_id) || "",
+      });
     }
   }
 
@@ -66,16 +84,28 @@ export default async function CategoriaPage({
       />
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-12">
         {unidades && unidades.length > 0 ? (
-          <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-            {unidades.map((unidad) => (
-              <UnidadCard
-                key={unidad.id}
-                unidad={unidad}
-                recursoIds={idsQueCuentanPorUnidad[unidad.id] || []}
-                recursoCount={totalPorUnidad[unidad.id] || 0}
-              />
-            ))}
-          </div>
+          <BuscadorCategoria
+            categoria={categoria}
+            accent={config.accent}
+            etiqueta={config.label}
+            unidades={unidades.map((u) => ({
+              id: u.id,
+              titulo: u.titulo,
+              descripcion: u.descripcion,
+            }))}
+            recursos={recursosBuscables}
+          >
+            <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+              {unidades.map((unidad) => (
+                <UnidadCard
+                  key={unidad.id}
+                  unidad={unidad}
+                  recursoIds={idsQueCuentanPorUnidad[unidad.id] || []}
+                  recursoCount={totalPorUnidad[unidad.id] || 0}
+                />
+              ))}
+            </div>
+          </BuscadorCategoria>
         ) : (
           <div className="flex flex-col items-center justify-center py-20">
             <p className="text-lg text-ds-on-surface-variant">
