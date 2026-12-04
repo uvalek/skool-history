@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { GraduationCap, School } from "lucide-react";
-import { CATEGORIAS, CATEGORIAS_ORDEN } from "@/lib/categorias";
+import { CATEGORIAS, CATEGORIAS_PUBLICAS } from "@/lib/categorias";
 import type { Categoria } from "@/lib/types/database";
 
 const iconos: Record<Categoria, typeof School> = {
@@ -10,9 +10,20 @@ const iconos: Record<Categoria, typeof School> = {
 };
 
 export function GateSelector() {
+  // Con una sola categoria encendida, la rejilla de tres columnas dejaria una
+  // tarjeta enorme y dos huecos. Entonces se centra y se le pone un ancho de
+  // tarjeta normal; con dos o mas vuelve sola a la rejilla de siempre.
+  const sola = CATEGORIAS_PUBLICAS.length === 1;
+
   return (
-    <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-      {CATEGORIAS_ORDEN.map((id) => {
+    <div
+      className={
+        sola
+          ? "mx-auto max-w-sm"
+          : "grid gap-8 md:grid-cols-2 lg:grid-cols-3"
+      }
+    >
+      {CATEGORIAS_PUBLICAS.map((id) => {
         const c = CATEGORIAS[id];
         const Icon = iconos[id];
 

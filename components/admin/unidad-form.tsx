@@ -131,6 +131,14 @@ export function UnidadForm({
                 {CATEGORIAS_ORDEN.map((id) => (
                   <SelectItem key={id} value={id}>
                     {CATEGORIAS[id].label}
+                    {/* Mover una unidad a una categoria apagada la saca del
+                        sitio publico, y eso no se puede saber solo por el
+                        nombre. */}
+                    {!CATEGORIAS[id].visible && (
+                      <span className="ml-2 text-xs text-ds-on-surface-variant">
+                        (oculta)
+                      </span>
+                    )}
                   </SelectItem>
                 ))}
               </SelectContent>

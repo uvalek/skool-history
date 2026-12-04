@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Navbar } from "@/components/navbar";
 import { UnidadDetail } from "@/components/unidad-detail";
 import { createClient } from "@/lib/supabase/server";
-import { esCategoria } from "@/lib/categorias";
+import { esCategoriaPublica } from "@/lib/categorias";
 import type { Unidad, Recurso } from "@/lib/types/database";
 
 export default async function UnidadPage({
@@ -16,7 +16,7 @@ export default async function UnidadPage({
 }) {
   const { categoria, id } = await params;
   const { recurso } = await searchParams;
-  if (!esCategoria(categoria)) notFound();
+  if (!esCategoriaPublica(categoria)) notFound();
 
   const supabase = await createClient();
 

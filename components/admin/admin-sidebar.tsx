@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   BookOpen,
   ExternalLink,
+  EyeOff,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -33,16 +34,21 @@ const iconosCategoria: Record<Categoria, typeof LayoutDashboard> = {
   uvhm: GraduationCap,
 };
 
+// El panel las muestra todas, encendidas o no: ella tiene que poder entrar a
+// una categoria apagada para prepararla antes de publicarla.
 const items: {
   id: Seccion;
   label: string;
   icon: typeof LayoutDashboard;
+  /** Existe en el panel pero los alumnos no la ven. */
+  oculta?: boolean;
 }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   ...CATEGORIAS_ORDEN.map((id) => ({
     id,
     label: CATEGORIAS[id].label,
     icon: iconosCategoria[id],
+    oculta: !CATEGORIAS[id].visible,
   })),
 ];
 
@@ -123,7 +129,7 @@ export function AdminSidebar({
 
         {/* Navegacion */}
         <nav className="relative z-10 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {items.map(({ id, label, icon: Icon }) => {
+          {items.map(({ id, label, icon: Icon, oculta }) => {
             const activa = seccion === id;
             const color = SECTION_COLORS[id];
             const conteo = id === "dashboard" ? null : conteos[id];
@@ -150,6 +156,17 @@ export function AdminSidebar({
                   style={activa ? { color: color.accent } : undefined}
                 />
                 <span className="flex-1 text-left">{label}</span>
+                {oculta && (
+                  <span
+                    title="Los alumnos no la ven"
+                    className="flex shrink-0 items-center"
+                  >
+                    <EyeOff
+                      className="h-4 w-4 opacity-70"
+                      aria-label="Los alumnos no la ven"
+                    />
+                  </span>
+                )}
                 {conteo !== null && (
                   <span
                     style={

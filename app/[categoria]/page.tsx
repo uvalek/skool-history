@@ -7,7 +7,7 @@ import {
   type RecursoBuscable,
 } from "@/components/buscador-categoria";
 import { createClient } from "@/lib/supabase/server";
-import { CATEGORIAS, esCategoria } from "@/lib/categorias";
+import { CATEGORIAS, esCategoriaPublica } from "@/lib/categorias";
 import { tipoRecurso } from "@/lib/tipos-recurso";
 import type { Unidad } from "@/lib/types/database";
 
@@ -21,7 +21,7 @@ export default async function CategoriaPage({
   params: Promise<{ categoria: string }>;
 }) {
   const { categoria } = await params;
-  if (!esCategoria(categoria)) notFound();
+  if (!esCategoriaPublica(categoria)) notFound();
 
   const config = CATEGORIAS[categoria];
   const supabase = await createClient();

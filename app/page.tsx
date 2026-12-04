@@ -1,8 +1,16 @@
 import { Navbar } from "@/components/navbar";
 import { HandWrittenTitle } from "@/components/ui/hand-writing-text";
 import { GateSelector } from "@/components/gate-selector";
+import { CATEGORIAS_PUBLICAS } from "@/lib/categorias";
 
 export default function Home() {
+  // Pedir que "selecciones tu nivel" cuando solo hay uno encendido suena a
+  // que falta algo. El texto sigue a lo que de verdad hay publicado.
+  const subtitulo =
+    CATEGORIAS_PUBLICAS.length > 1
+      ? "Selecciona tu nivel educativo para acceder a los recursos de estudio."
+      : "Entra para acceder a los recursos de estudio.";
+
   return (
     <>
       <Navbar />
@@ -10,7 +18,7 @@ export default function Home() {
         <div className="mx-auto max-w-7xl">
           <HandWrittenTitle
             title="Explora la Historia"
-            subtitle="Selecciona tu nivel educativo para acceder a los recursos de estudio."
+            subtitle={subtitulo}
             strokeColor="text-ds-primary"
           />
         </div>

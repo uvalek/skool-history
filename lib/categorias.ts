@@ -16,6 +16,13 @@ export interface CategoriaConfig {
   id: Categoria;
   /** Nombre visible. */
   label: string;
+  /**
+   * Si los alumnos la ven. En falso la categoria desaparece del inicio, de la
+   * barra superior y de su propia direccion, pero sigue entera en el panel y
+   * en la base: no se borra nada, solo se deja de publicar. Volver a mostrarla
+   * es cambiar este valor a true.
+   */
+  visible: boolean;
   /** Texto de apoyo en el selector de nivel. */
   descripcion: string;
   /** Encabezado de la pagina de la categoria. */
@@ -41,6 +48,8 @@ export const CATEGORIAS: Record<Categoria, CategoriaConfig> = {
   secundaria: {
     id: "secundaria",
     label: "Secundaria",
+    // Apagada en diciembre de 2026: la maestra solo esta dando UATX.
+    visible: false,
     descripcion: "Recursos de historia para nivel secundario",
     heroTitulo: "Historia — Secundaria",
     heroSubtitulo:
@@ -56,6 +65,7 @@ export const CATEGORIAS: Record<Categoria, CategoriaConfig> = {
   uatx: {
     id: "uatx",
     label: "UATX",
+    visible: true,
     descripcion: "Recursos de historia para la Universidad Autónoma de Tlaxcala",
     heroTitulo: "Historia — UATX",
     heroSubtitulo:
@@ -71,6 +81,8 @@ export const CATEGORIAS: Record<Categoria, CategoriaConfig> = {
   uvhm: {
     id: "uvhm",
     label: "UVHM",
+    // Apagada en diciembre de 2026: la maestra solo esta dando UATX.
+    visible: false,
     descripcion: "Recursos de historia para la Universidad Virtual Hispánica de México",
     heroTitulo: "Historia — UVHM",
     heroSubtitulo:
@@ -88,6 +100,24 @@ export const CATEGORIAS: Record<Categoria, CategoriaConfig> = {
 /** Orden en que aparecen en la navegacion y el selector de nivel. */
 export const CATEGORIAS_ORDEN: Categoria[] = ["secundaria", "uatx", "uvhm"];
 
+/**
+ * Las que de verdad ve un alumno. El panel sigue usando CATEGORIAS_ORDEN, que
+ * las trae todas: la profesora tiene que poder entrar a lo que no esta
+ * publicado para prepararlo antes de encenderlo.
+ */
+export const CATEGORIAS_PUBLICAS: Categoria[] = CATEGORIAS_ORDEN.filter(
+  (id) => CATEGORIAS[id].visible
+);
+
 export function esCategoria(valor: string): valor is Categoria {
   return valor in CATEGORIAS;
+}
+
+/**
+ * Para las rutas publicas. Sin esto, una categoria apagada seguiria abierta a
+ * quien tuviera la direccion guardada o la encontrara en Google, que es
+ * justamente lo que se quiere evitar.
+ */
+export function esCategoriaPublica(valor: string): valor is Categoria {
+  return esCategoria(valor) && CATEGORIAS[valor].visible;
 }

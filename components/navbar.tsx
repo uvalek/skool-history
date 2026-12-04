@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen } from "lucide-react";
-import { CATEGORIAS, CATEGORIAS_ORDEN } from "@/lib/categorias";
+import { CATEGORIAS, CATEGORIAS_PUBLICAS } from "@/lib/categorias";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export function Navbar() {
@@ -24,7 +24,7 @@ export function Navbar() {
           </span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
-          {CATEGORIAS_ORDEN.map((id) => {
+          {CATEGORIAS_PUBLICAS.map((id) => {
             const c = CATEGORIAS[id];
             const activa = pathname?.startsWith(`/${id}`);
             return (
