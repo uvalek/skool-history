@@ -2,6 +2,7 @@ import { Navbar } from "@/components/navbar";
 import { HandWrittenTitle } from "@/components/ui/hand-writing-text";
 import { GateSelector } from "@/components/gate-selector";
 import { CATEGORIAS_PUBLICAS } from "@/lib/categorias";
+import { MATERIA } from "@/lib/materia";
 
 export default function Home() {
   // Pedir que "selecciones tu nivel" cuando solo hay uno encendido suena a
@@ -17,7 +18,7 @@ export default function Home() {
       <section className="px-6 pt-6 pb-2">
         <div className="mx-auto max-w-7xl">
           <HandWrittenTitle
-            title="Explora la Historia"
+            title={MATERIA}
             subtitle={subtitulo}
             strokeColor="text-ds-primary"
           />

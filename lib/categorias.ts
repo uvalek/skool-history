@@ -1,3 +1,4 @@
+import { MATERIA } from "@/lib/materia";
 import type { Categoria } from "@/lib/types/database";
 
 /**
@@ -50,10 +51,12 @@ export const CATEGORIAS: Record<Categoria, CategoriaConfig> = {
     label: "Secundaria",
     // Apagada en diciembre de 2026: la maestra solo esta dando UATX.
     visible: false,
-    descripcion: "Recursos de historia para nivel secundario",
-    heroTitulo: "Historia — Secundaria",
-    heroSubtitulo:
-      "Explora los recursos de historia preparados para el nivel secundario.",
+    descripcion: `Recursos de ${MATERIA} para nivel secundario`,
+    // El titulo es la materia a secas: pegarle la sede lo partia en cuatro
+    // renglones de letra enorme en el telefono. Quien entra ya sabe por que
+    // puerta entro, y la barra de arriba se lo sigue diciendo.
+    heroTitulo: MATERIA,
+    heroSubtitulo: "Recursos preparados para el nivel secundario.",
     accent: "var(--cat-secundaria-accent)",
     onAccent: "var(--cat-secundaria-on-accent)",
     light: "var(--cat-secundaria-light)",
@@ -66,10 +69,10 @@ export const CATEGORIAS: Record<Categoria, CategoriaConfig> = {
     id: "uatx",
     label: "UATX",
     visible: true,
-    descripcion: "Recursos de historia para la Universidad Autónoma de Tlaxcala",
-    heroTitulo: "Historia — UATX",
+    descripcion: `Recursos de ${MATERIA} para la Universidad Autónoma de Tlaxcala`,
+    heroTitulo: MATERIA,
     heroSubtitulo:
-      "Accede a los recursos académicos de historia para el nivel universitario.",
+      "Recursos académicos para la Universidad Autónoma de Tlaxcala.",
     accent: "var(--cat-uatx-accent)",
     onAccent: "var(--cat-uatx-on-accent)",
     light: "var(--cat-uatx-light)",
@@ -83,10 +86,10 @@ export const CATEGORIAS: Record<Categoria, CategoriaConfig> = {
     label: "UVHM",
     // Apagada en diciembre de 2026: la maestra solo esta dando UATX.
     visible: false,
-    descripcion: "Recursos de historia para la Universidad Virtual Hispánica de México",
-    heroTitulo: "Historia — UVHM",
+    descripcion: `Recursos de ${MATERIA} para la Universidad Virtual Hispánica de México`,
+    heroTitulo: MATERIA,
     heroSubtitulo:
-      "Accede a los recursos académicos de historia para el nivel universitario.",
+      "Recursos académicos para la Universidad Virtual Hispánica de México.",
     accent: "var(--cat-uvhm-accent)",
     onAccent: "var(--cat-uvhm-on-accent)",
     light: "var(--cat-uvhm-light)",

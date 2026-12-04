@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Manrope } from "next/font/google";
+import { MATERIA } from "@/lib/materia";
 import { SCRIPT_TEMA } from "@/lib/tema";
 import "./globals.css";
 
@@ -16,9 +17,8 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Elizaveta | Portal de Historia",
-  description:
-    "Portal de recursos educativos de historia para estudiantes de secundaria y universidad.",
+  title: `Elizaveta | ${MATERIA}`,
+  description: `Portal de recursos educativos de ${MATERIA}.`,
 };
 
 export default function RootLayout({

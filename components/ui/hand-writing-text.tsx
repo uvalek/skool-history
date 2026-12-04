@@ -51,9 +51,12 @@ function HandWrittenTitle({
           />
         </motion.svg>
       </div>
-      <div className="relative text-center z-10 flex flex-col items-center justify-center px-8">
+      {/* px-16: el texto tiene que caber DENTRO del ovalo dibujado, no solo
+          dentro de la caja. Con el nombre largo de la materia, a tamano 6xl se
+          salia por los dos lados del trazo. */}
+      <div className="relative text-center z-10 flex flex-col items-center justify-center px-10 sm:px-16">
         <motion.h1
-          className="text-4xl md:text-6xl text-ds-on-surface tracking-tighter flex items-center gap-2 font-headline font-extrabold"
+          className="text-3xl sm:text-4xl md:text-5xl text-ds-on-surface tracking-tighter text-balance font-headline font-extrabold"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.8 }}
