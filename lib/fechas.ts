@@ -46,3 +46,24 @@ export function fechaCompleta(fecha: string): string {
 export function fechaISO(fecha: string): string {
   return new Date(fecha).toISOString();
 }
+
+/**
+ * Los ultimos n dias en la zona de Mexico, como "AAAA-MM-DD".
+ *
+ * El panel agrupa las visitas por dia en esa zona, y para dibujar la barra de
+ * cada dia hace falta tambien la de los dias en que nadie entro: sin ellos la
+ * grafica se comprime y un portal abandonado tres semanas se ve igual de
+ * activo que uno diario.
+ */
+export function ultimosDias(n: number): string[] {
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA }).format(
+    new Date()
+  );
+  const [anio, mes, dia] = hoy.split("-").map(Number);
+  // Anclado al mediodia UTC: asi ningun cambio de horario corre el dia.
+  const base = Date.UTC(anio, mes - 1, dia, 12);
+
+  return Array.from({ length: n }, (_, i) =>
+    new Date(base - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10)
+  );
+}

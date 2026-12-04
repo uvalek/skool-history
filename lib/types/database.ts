@@ -90,3 +90,22 @@ export interface RecursoUpdate {
 export interface UnidadConRecursos extends Unidad {
   recursos: Recurso[];
 }
+
+// --- Uso del portal ---
+
+/**
+ * Lo que devuelve la funcion resumen_de_uso. Son agregados: ninguna fila
+ * individual llega al panel, y no hay nada que identifique a una persona.
+ */
+export interface ResumenDeUso {
+  unidades_abiertas: number;
+  recursos_abiertos: number;
+  /** Veces que alguien abrio el portal, no personas distintas. */
+  sesiones: number;
+  ultima: string | null;
+  por_dia: { dia: string; n: number }[];
+  por_unidad: { unidad_id: string; n: number }[];
+  por_recurso: { recurso_id: string; n: number }[];
+  /** Ids de los recursos con al menos una visita en la ventana. */
+  recursos_vistos: string[];
+}

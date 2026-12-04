@@ -30,6 +30,7 @@ import { SECTION_COLORS } from "@/lib/section-colors";
 import { CATEGORIAS_ORDEN } from "@/lib/categorias";
 import { TIPO_POR_DEFECTO } from "@/lib/tipos-recurso";
 import { DashboardView } from "@/components/admin/dashboard-view";
+import { DIAS_DE_USO } from "@/components/admin/uso-view";
 import { RecursoListItem } from "@/components/admin/recurso-list-item";
 import {
   RecursoForm,
@@ -55,6 +56,7 @@ import {
 import type {
   Categoria,
   Recurso,
+  ResumenDeUso,
   Unidad,
   UnidadInsert,
 } from "@/lib/types/database";
@@ -89,6 +91,7 @@ export default function AdminPage() {
   // --- Datos ---
   const [unidades, setUnidades] = useState<Unidad[]>([]);
   const [recursos, setRecursos] = useState<Recurso[]>([]);
+  const [uso, setUso] = useState<ResumenDeUso | null>(null);
   const [loading, setLoading] = useState(true);
 
   // --- Navegacion ---
@@ -110,12 +113,24 @@ export default function AdminPage() {
 
   // --- Carga inicial ---
   const fetchTodo = useCallback(async () => {
-    const [{ data: u }, { data: r }] = await Promise.all([
-      supabase.from("unidades").select("*").order("orden", { ascending: true }),
-      supabase.from("recursos").select("*").order("orden", { ascending: true }),
-    ]);
+    const [{ data: u }, { data: r }, { data: v, error: errorUso }] =
+      await Promise.all([
+        supabase
+          .from("unidades")
+          .select("*")
+          .order("orden", { ascending: true }),
+        supabase
+          .from("recursos")
+          .select("*")
+          .order("orden", { ascending: true }),
+        supabase.rpc("resumen_de_uso", { dias: DIAS_DE_USO }),
+      ]);
     setUnidades((u as Unidad[]) || []);
     setRecursos((r as Recurso[]) || []);
+    // El resumen es lo unico opcional del panel: si la funcion no existe
+    // todavia, o la lectura falla, el resto del panel tiene que seguir
+    // funcionando igual, asi que se queda en nulo y la seccion no aparece.
+    setUso(errorUso ? null : ((v as ResumenDeUso | null) ?? null));
     setLoading(false);
   }, [supabase]);
 
@@ -491,6 +506,7 @@ export default function AdminPage() {
               stats={stats}
               unidades={unidades}
               recursos={recursos}
+              uso={uso}
               onAbrirUnidad={abrirUnidad}
               onEditarRecurso={abrirRecursoParaEditar}
             />

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/admin/stat-card";
+import { UsoView } from "@/components/admin/uso-view";
 import { getFolderColor } from "@/lib/folder-colors";
 import { CATEGORIAS_ORDEN, CATEGORIAS } from "@/lib/categorias";
 import {
@@ -25,12 +26,14 @@ import {
 } from "@/lib/admin-stats";
 import { tipoRecurso } from "@/lib/tipos-recurso";
 import { tiempoRelativo } from "@/lib/fechas";
-import type { Recurso, Unidad } from "@/lib/types/database";
+import type { Recurso, ResumenDeUso, Unidad } from "@/lib/types/database";
 
 interface DashboardViewProps {
   stats: Estadisticas;
   unidades: Unidad[];
   recursos: Recurso[];
+  /** Nulo cuando el uso no se pudo leer; entonces la seccion no se muestra. */
+  uso: ResumenDeUso | null;
   onAbrirUnidad: (unidad: Unidad) => void;
   onEditarRecurso: (recurso: Recurso) => void;
 }
@@ -130,6 +133,7 @@ export function DashboardView({
   stats,
   unidades,
   recursos,
+  uso,
   onAbrirUnidad,
   onEditarRecurso,
 }: DashboardViewProps) {
@@ -304,6 +308,15 @@ export function DashboardView({
           </CardContent>
         </Card>
       )}
+
+      {/* Uso del portal: lo que pasa del otro lado, no lo que ella escribio. */}
+      <UsoView
+        resumen={uso}
+        unidades={unidades}
+        recursos={recursos}
+        onAbrirUnidad={onAbrirUnidad}
+        onEditarRecurso={onEditarRecurso}
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Necesitan atencion */}

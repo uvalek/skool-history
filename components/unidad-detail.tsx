@@ -15,6 +15,7 @@ import { UltimaActualizacion } from "@/components/ultima-actualizacion";
 import { EtiquetaTipo } from "@/components/etiqueta-tipo";
 import { BotonVisto } from "@/components/boton-visto";
 import { guardarUltimo, leerUltimo } from "@/lib/progreso";
+import { registrarVista } from "@/lib/vistas";
 import { useVistos } from "@/lib/usar-progreso";
 import { CATEGORIAS } from "@/lib/categorias";
 import {
@@ -79,6 +80,22 @@ export function UnidadDetail({
     const i = ordenados.findIndex((r) => r.id === objetivo);
     if (i > 0) setSelectedIndex(i);
   }, [unidad.id, ordenados, recursoInicial]);
+
+  // Cuenta anonima para que la profesora sepa si el portal se usa. Va en un
+  // efecto, no en el onClick, para que tambien cuente al llegar por un enlace
+  // directo o al retomar donde se quedo.
+  useEffect(() => {
+    registrarVista({ categoria: unidad.categoria, unidadId: unidad.id });
+  }, [unidad.id, unidad.categoria]);
+
+  useEffect(() => {
+    if (!selectedRecurso) return;
+    registrarVista({
+      categoria: unidad.categoria,
+      unidadId: unidad.id,
+      recursoId: selectedRecurso.id,
+    });
+  }, [unidad.id, unidad.categoria, selectedRecurso]);
 
   function seleccionar(index: number) {
     const recurso = ordenados[index];
