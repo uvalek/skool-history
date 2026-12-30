@@ -84,6 +84,10 @@ export default async function CategoriaPage({
     recientes.sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
 
+  // Una unidad sin material seria una tarjeta que no lleva a nada. Aparece sola
+  // en cuanto la profesora le agregue lo primero.
+  const publicadas = (unidades || []).filter((u) => totalPorUnidad[u.id] > 0);
+
   return (
     <>
       <Navbar />
@@ -93,12 +97,12 @@ export default async function CategoriaPage({
         categoria={categoria}
       />
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-6 md:py-12">
-        {unidades && unidades.length > 0 ? (
+        {publicadas.length > 0 ? (
           <BuscadorCategoria
             categoria={categoria}
             accent={config.accent}
             etiqueta={config.label}
-            unidades={unidades.map((u) => ({
+            unidades={publicadas.map((u) => ({
               id: u.id,
               titulo: u.titulo,
               descripcion: u.descripcion,
@@ -110,7 +114,7 @@ export default async function CategoriaPage({
               Unidades
             </h2>
             <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-              {unidades.map((unidad) => (
+              {publicadas.map((unidad) => (
                 <UnidadCard
                   key={unidad.id}
                   unidad={unidad}

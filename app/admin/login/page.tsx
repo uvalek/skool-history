@@ -45,7 +45,7 @@ export default function LoginPage() {
             Panel de Administración
           </CardTitle>
           <p className="text-sm text-ds-on-surface-variant">
-            Ingresa con tu cuenta para gestionar los recursos.
+            Ingresa con tu cuenta para gestionar el material.
           </p>
         </CardHeader>
         <CardContent>

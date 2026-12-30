@@ -109,8 +109,8 @@ export function UnidadGalleryCard({
           <Badge variant={recursoCount === 0 ? "alerta" : "accent"}>
             <FileText className="h-3.5 w-3.5" />
             {recursoCount === 0
-              ? "Sin recursos"
-              : `${recursoCount} recurso${recursoCount === 1 ? "" : "s"}`}
+              ? "Sin material"
+              : `${recursoCount} material${recursoCount === 1 ? "" : "es"}`}
           </Badge>
           <UltimaActualizacion
             creado={unidad.created_at}

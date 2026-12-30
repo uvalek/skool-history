@@ -79,7 +79,7 @@ export function UnidadListItem({
                 {unidad.titulo}
               </h3>
               <p className="truncate text-xs text-ds-on-surface-variant">
-                {recursoCount} recurso(s) ·{" "}
+                {recursoCount} material(es) ·{" "}
                 <UltimaActualizacion
                   creado={unidad.created_at}
                   actualizado={unidad.updated_at}

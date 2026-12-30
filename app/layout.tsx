@@ -18,7 +18,7 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: `Elizaveta | ${MATERIA}`,
-  description: `Portal de recursos educativos de ${MATERIA}.`,
+  description: `Material de clase de ${MATERIA}.`,
 };
 
 export default function RootLayout({

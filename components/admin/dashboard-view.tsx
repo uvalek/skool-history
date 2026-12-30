@@ -121,7 +121,7 @@ function RecursoRow({
         <p className="truncate text-xs text-ds-on-surface-variant">
           {t.label} · {unidadTitulo} ·{" "}
           {recurso.urls_video.filter(Boolean).length} video(s) ·{" "}
-          {recurso.urls_recurso.filter(Boolean).length} archivo(s)
+          {recurso.urls_recurso.filter(Boolean).length} documento(s)
         </p>
       </div>
       <Pencil className="h-4 w-4 shrink-0 text-ds-primary" />
@@ -165,20 +165,20 @@ export function DashboardView({
     },
     {
       key: "recursos",
-      label: "Recursos",
+      label: "Materiales",
       value: stats.recursos.total,
       detail: desglose(stats.recursos.porId),
       icon: FolderOpen,
-      titulo: "Todos los recursos",
+      titulo: "Todos los materiales",
       detalle: { tipo: "recurso", items: recursos },
     },
     {
       key: "videos",
       label: "Videos enlazados",
       value: stats.videos,
-      detail: "Recursos con al menos un video",
+      detail: "Materiales con al menos un video",
       icon: Play,
-      titulo: "Recursos con video",
+      titulo: "Materiales con video",
       detalle: {
         tipo: "recurso",
         items: recursos.filter((r) => r.urls_video.filter(Boolean).length > 0),
@@ -190,11 +190,11 @@ export function DashboardView({
       value: stats.vacias.length,
       detail:
         stats.vacias.length > 0
-          ? "Sin ningun recurso publicado"
+          ? "Sin ningun material publicado"
           : "Todas tienen contenido",
       icon: AlertCircle,
       alerta: stats.vacias.length > 0,
-      titulo: "Unidades sin recursos",
+      titulo: "Unidades sin material",
       detalle: { tipo: "unidad", items: stats.vacias },
     },
     {
@@ -209,11 +209,11 @@ export function DashboardView({
     },
     {
       key: "archivos",
-      label: "Material descargable",
+      label: "Documentos",
       value: stats.archivos,
-      detail: "Recursos con archivos adjuntos",
+      detail: "Materiales con documentos",
       icon: FileDown,
-      titulo: "Recursos con material descargable",
+      titulo: "Materiales con documentos",
       detalle: {
         tipo: "recurso",
         items: recursos.filter(
@@ -285,8 +285,8 @@ export function DashboardView({
                       unidad={u}
                       motivo={
                         u.recursoCount === 0
-                          ? "sin recursos"
-                          : `${u.recursoCount} recurso(s) · editada ${tiempoRelativo(
+                          ? "sin material"
+                          : `${u.recursoCount} material(es) · editada ${tiempoRelativo(
                               u.updated_at
                             )}`
                       }
@@ -335,7 +335,7 @@ export function DashboardView({
                     unidad={u}
                     motivo={
                       u.recursoCount === 0
-                        ? "sin recursos"
+                        ? "sin material"
                         : `editada ${tiempoRelativo(u.updated_at)}`
                     }
                     onClick={() => onAbrirUnidad(u)}
@@ -364,7 +364,7 @@ export function DashboardView({
                   <UnidadRow
                     key={u.id}
                     unidad={u}
-                    motivo={`${u.recursoCount} recurso(s) · ${tiempoRelativo(
+                    motivo={`${u.recursoCount} material(es) · ${tiempoRelativo(
                       u.updated_at
                     )}`}
                     onClick={() => onAbrirUnidad(u)}

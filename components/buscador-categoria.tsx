@@ -95,7 +95,7 @@ export function BuscadorCategoria({
             onChange={(e) => setConsulta(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setConsulta("")}
             placeholder={`Buscar en ${etiqueta}`}
-            aria-label={`Buscar unidades y recursos de ${etiqueta}`}
+            aria-label={`Buscar unidades y materiales de ${etiqueta}`}
             className="w-full rounded-full bg-ds-surface-container-low py-3 pl-11 pr-11 text-sm text-ds-on-surface outline-none ghost-border border placeholder:text-ds-on-surface-variant focus:border-transparent focus:outline-2 focus:outline-offset-2"
             style={{ outlineColor: accent }}
           />
@@ -164,7 +164,7 @@ export function BuscadorCategoria({
           {recursosHallados.length > 0 && (
             <section>
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-ds-on-surface-variant">
-                Recursos
+                Materiales
               </h2>
               <ul className="space-y-1">
                 {recursosHallados.map((r) => (

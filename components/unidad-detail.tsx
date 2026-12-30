@@ -1,13 +1,19 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Download,
   FileText,
   List,
 } from "lucide-react";
@@ -26,7 +32,7 @@ import {
   TIPOS_RECURSO_ORDEN,
   tipoRecurso,
 } from "@/lib/tipos-recurso";
-import type { Recurso, Unidad } from "@/lib/types/database";
+import type { Recurso, TipoRecurso, Unidad } from "@/lib/types/database";
 
 interface UnidadDetailProps {
   unidad: Unidad;
@@ -43,31 +49,26 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
   // la unidad, y cualquier recurso se puede compartir con su enlace.
   const recursoId = useSearchParams().get("recurso");
 
-  // La lista se agrupa por tipo de material: la teoria primero, la
-  // bibliografia al final. Antes todo venia seguido y el alumno no podia
-  // distinguir una clase que debe estudiar de una referencia de consulta.
-  //
-  // El numero visible cuenta sobre la lista agrupada, no sobre el campo
-  // 'orden': si numerara por 'orden' los grupos saldrian con numeros
-  // salteados y pareceria que faltan recursos.
-  const grupos = useMemo(() => {
-    let n = 0;
-    return TIPOS_RECURSO_ORDEN.map((tipo) => {
-      const items = recursos
-        .filter((r) => tipoRecurso(r.tipo).id === tipo)
-        .map((recurso) => ({ recurso, index: n++ }));
-      return { tipo, config: TIPOS_RECURSO[tipo], items };
-    }).filter((g) => g.items.length > 0);
+  // El orden es el que puso la profesora, con las referencias al final. No se
+  // agrupa por tipo a proposito: separaria "Tarea 9" de sus ejemplos y de la
+  // lectura que va con ella. El tipo se ve en el icono y con los filtros.
+  const { ordenados, tipos } = useMemo(() => {
+    const esReferencia = (r: Recurso) => tipoRecurso(r.tipo).id === "referencia";
+    return {
+      ordenados: [
+        ...recursos.filter((r) => !esReferencia(r)),
+        ...recursos.filter(esReferencia),
+      ],
+      tipos: TIPOS_RECURSO_ORDEN.filter((t) =>
+        recursos.some((r) => tipoRecurso(r.tipo).id === t)
+      ),
+    };
   }, [recursos]);
 
-  // Orden en que se recorren con la lista: el mismo que se ve.
-  const ordenados = useMemo(
-    () => grupos.flatMap((g) => g.items.map((i) => i.recurso)),
-    [grupos]
-  );
-
-  // Con un solo grupo el encabezado no separa nada y solo mete ruido.
-  const mostrarEncabezados = grupos.length > 1;
+  const [filtro, setFiltro] = useState<TipoRecurso | null>(null);
+  const enLista = filtro
+    ? ordenados.filter((r) => tipoRecurso(r.tipo).id === filtro)
+    : ordenados;
 
   // -1 cuando no hay ninguno elegido: en el telefono se ve solo la lista.
   const selectedIndex = ordenados.findIndex((r) => r.id === recursoId);
@@ -242,91 +243,124 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
               genero="f"
               className="mb-3 mt-1 block"
             />
-            <div className="space-y-1">
-              {grupos.map((grupo) => {
-                const IconoGrupo = grupo.config.icono;
-                return (
-                  <div
-                    key={grupo.tipo}
-                    className={
-                      mostrarEncabezados ? "pt-4 first:pt-0" : undefined
-                    }
-                  >
-                    {mostrarEncabezados && (
-                      <div className="mb-1 flex items-center gap-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-ds-on-surface-variant">
-                        <IconoGrupo className="h-3 w-3" />
-                        {grupo.config.plural}
-                      </div>
-                    )}
-                    <div className="space-y-1">
-                      {grupo.items.map(({ recurso, index }) => (
-                        <Link
-                          key={recurso.id}
-                          href={enlace(recurso)}
-                          prefetch={false}
-                          onClick={(e) => abrir(e, recurso)}
-                          aria-current={
-                            selectedIndex === index ? "page" : undefined
-                          }
-                          className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-all"
-                          style={
-                            selectedIndex === index
-                              ? {
-                                  backgroundColor: theme.accentLight,
-                                  color: theme.accentLightText,
-                                }
-                              : undefined
-                          }
-                        >
-                          <span
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
-                            style={
-                              selectedIndex === index
-                                ? {
-                                    backgroundColor: theme.accent,
-                                    color: theme.accentText,
-                                  }
-                                : {
-                                    backgroundColor:
-                                      "var(--ds-surface-container-highest)",
-                                    color: "var(--ds-on-surface-variant)",
-                                  }
+            {/* Con un solo tipo no hay nada que filtrar. */}
+            {tipos.length > 1 && (
+              <div
+                className="-mx-4 mb-2 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+                role="group"
+                aria-label="Filtrar por tipo de material"
+              >
+                {[null, ...tipos].map((t) => {
+                  const activo = filtro === t;
+                  return (
+                    <button
+                      key={t ?? "todo"}
+                      type="button"
+                      onClick={() => setFiltro(t)}
+                      aria-pressed={activo}
+                      className={cn(
+                        "min-h-10 shrink-0 rounded-full px-3 text-[13px] font-semibold transition-colors",
+                        !activo &&
+                          "bg-ds-surface-container-highest text-ds-on-surface-variant"
+                      )}
+                      style={
+                        activo
+                          ? {
+                              backgroundColor: theme.accentLight,
+                              color: theme.accentLightText,
                             }
-                          >
-                            {index + 1}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="line-clamp-2 text-sm font-medium">
-                              {recurso.titulo}
-                            </span>
-                            {recurso.id === ultimo &&
-                              selectedIndex !== index && (
-                                <span className="block text-xs text-ds-on-surface-variant">
-                                  Aquí te quedaste
-                                </span>
-                              )}
-                          </span>
-                          <MarcaNuevo
-                            recursos={[recurso]}
-                            accent={theme.accent}
-                            onAccent={theme.accentText}
-                          />
-                          {vistos[recurso.id] && (
-                            <Check
-                              className="h-4 w-4 shrink-0"
-                              strokeWidth={3}
-                              style={
-                                selectedIndex === index
-                                  ? undefined
-                                  : { color: theme.accent }
+                          : undefined
+                      }
+                    >
+                      {t ? TIPOS_RECURSO[t].plural : "Todo"}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {ordenados.length === 0 && (
+              <p className="py-8 text-center text-sm text-ds-on-surface-variant">
+                Esta unidad todavía no tiene material.
+              </p>
+            )}
+
+            <div className="space-y-1">
+              {enLista.map((recurso, i) => {
+                const tipo = tipoRecurso(recurso.tipo);
+                const Icono = tipo.icono;
+                const elegido = recurso.id === abiertoId;
+                const empiezanReferencias =
+                  !filtro &&
+                  i > 0 &&
+                  tipo.id === "referencia" &&
+                  tipoRecurso(enLista[i - 1].tipo).id !== "referencia";
+
+                return (
+                  <Fragment key={recurso.id}>
+                    {empiezanReferencias && (
+                      <h3 className="px-3 pb-1 pt-5 font-headline text-sm font-semibold text-ds-on-surface-variant">
+                        Referencias
+                      </h3>
+                    )}
+                    <Link
+                      href={enlace(recurso)}
+                      prefetch={false}
+                      onClick={(e) => abrir(e, recurso)}
+                      aria-current={elegido ? "page" : undefined}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all"
+                      style={
+                        elegido
+                          ? {
+                              backgroundColor: theme.accentLight,
+                              color: theme.accentLightText,
+                            }
+                          : undefined
+                      }
+                    >
+                      <span
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                        style={
+                          elegido
+                            ? {
+                                backgroundColor: theme.accent,
+                                color: theme.accentText,
                               }
-                              aria-label="Abierto"
-                            />
-                          )}
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
+                            : {
+                                backgroundColor:
+                                  "var(--ds-surface-container-highest)",
+                                color: "var(--ds-on-surface-variant)",
+                              }
+                        }
+                      >
+                        <Icono className="h-4 w-4" aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-sm font-medium">
+                          {recurso.titulo}
+                        </span>
+                        <span className="block text-xs opacity-75">
+                          {tipo.label}
+                          {recurso.id === ultimo &&
+                            !elegido &&
+                            " · Aquí te quedaste"}
+                        </span>
+                      </span>
+                      <MarcaNuevo
+                        recursos={[recurso]}
+                        accent={theme.accent}
+                        onAccent={theme.accentText}
+                      />
+                      {vistos[recurso.id] && (
+                        <Check
+                          className="h-4 w-4 shrink-0"
+                          strokeWidth={3}
+                          style={elegido ? undefined : { color: theme.accent }}
+                          aria-label="Abierto"
+                        />
+                      )}
+                    </Link>
+                  </Fragment>
                 );
               })}
             </div>
@@ -368,11 +402,12 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
                 onReproducir={() => registrarMaterial("video")}
               />
 
-              {/* Material descargable, justo debajo de los videos */}
+              {/* Documentos, justo debajo de los videos. Dice "abrir" y no
+                  "descargar" porque eso hace: lleva al visor de Drive. */}
               {archivos.length > 0 && (
                 <div>
                   <h3 className="mb-2 text-sm font-semibold text-ds-on-surface-variant">
-                    Material descargable
+                    {archivos.length > 1 ? "Documentos" : "Documento"}
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {archivos.map((url, i) => (
@@ -388,10 +423,10 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
                           color: theme.downloadText,
                         }}
                       >
-                        <Download className="mr-1 h-4 w-4" />
+                        <FileText className="mr-2 h-4 w-4" />
                         {archivos.length > 1
-                          ? `Recurso ${i + 1}`
-                          : "Descargar Recurso"}
+                          ? `Documento ${i + 1}`
+                          : "Abrir documento"}
                       </a>
                     ))}
                   </div>
@@ -515,7 +550,7 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
                   </Link>
                 ) : (
                   <p className="mt-6 text-ds-on-surface-variant">
-                    Esta unidad todavía no tiene recursos.
+                    Esta unidad todavía no tiene material.
                   </p>
                 )}
               </div>

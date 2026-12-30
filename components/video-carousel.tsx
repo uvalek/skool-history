@@ -87,7 +87,7 @@ export function VideoCarousel({
             Video {index + 1} de {total}
           </span>
           <span className="text-sm opacity-80">
-            Este recurso tiene {total} videos — usa las flechas para verlos
+            Hay {total} videos — usa las flechas para verlos
             todos.
           </span>
         </div>

@@ -47,7 +47,7 @@ export function RecursoListItem({
               {...attributes}
               {...listeners}
               className="cursor-grab touch-none text-ds-on-surface-variant transition-colors hover:text-ds-primary active:cursor-grabbing"
-              aria-label="Reordenar recurso"
+              aria-label="Reordenar material"
             >
               <GripVertical className="h-5 w-5" />
             </button>
@@ -64,7 +64,7 @@ export function RecursoListItem({
               <p className="text-xs text-ds-on-surface-variant">
                 {recurso.urls_video.filter(Boolean).length} video(s)
                 {" · "}
-                {recurso.urls_recurso.filter(Boolean).length} archivo(s)
+                {recurso.urls_recurso.filter(Boolean).length} documento(s)
                 {" · "}
                 <UltimaActualizacion
                   creado={recurso.created_at}
@@ -79,7 +79,7 @@ export function RecursoListItem({
               size="icon"
               onClick={onEdit}
               className="text-ds-primary"
-              aria-label="Editar recurso"
+              aria-label="Editar material"
             >
               <Pencil className="h-4 w-4" />
             </Button>
@@ -88,7 +88,7 @@ export function RecursoListItem({
               size="icon"
               onClick={onDelete}
               className="text-ds-error"
-              aria-label="Eliminar recurso"
+              aria-label="Eliminar material"
             >
               <Trash2 className="h-4 w-4" />
             </Button>

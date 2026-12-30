@@ -171,10 +171,10 @@ export function UnidadForm({
                     </p>
                     <p className="text-xs text-ds-on-surface-variant">
                       {recursoCount === 0
-                        ? "Aun no tiene recursos"
-                        : `${recursoCount} recurso${
-                            recursoCount === 1 ? "" : "s"
-                          } con videos y material`}
+                        ? "Aun no tiene material"
+                        : `${recursoCount} material${
+                            recursoCount === 1 ? "" : "es"
+                          } con videos y documentos`}
                     </p>
                   </div>
                 </div>
@@ -183,7 +183,7 @@ export function UnidadForm({
                   onClick={onEditarRecursos}
                   className="rounded-full bg-ds-secondary text-ds-on-secondary hover:bg-ds-secondary-dim"
                 >
-                  Editar los recursos
+                  Editar el material
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </div>

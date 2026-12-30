@@ -93,3 +93,16 @@ export function idsQueCuentan(
 ): string[] {
   return recursos.filter((r) => tipoRecurso(r.tipo).cuenta).map((r) => r.id);
 }
+
+/**
+ * Tipo probable segun como empieza el titulo, para no depender de que la
+ * profesora se acuerde de marcarlo. Es solo una sugerencia: ella la cambia con
+ * un toque.
+ */
+export function sugerirTipo(titulo: string): TipoRecurso {
+  const t = titulo.trim().toLowerCase();
+  if (/^(tarea|actividad|ejercicio|pr[aá]ctica)/.test(t)) return "actividad";
+  if (/^(examen|parcial|evaluaci[oó]n|r[uú]brica)/.test(t)) return "evaluacion";
+  if (/^(referencia|bibliograf[ií]a)/.test(t)) return "referencia";
+  return TIPO_POR_DEFECTO;
+}

@@ -320,7 +320,7 @@ export default function AdminPage() {
   async function handleDeleteUnidad(id: string) {
     if (
       !confirm(
-        "Eliminar esta unidad? Se borraran todos los recursos dentro de ella."
+        "Eliminar esta unidad? Se borrara todo el material que tiene dentro."
       )
     )
       return;
@@ -407,7 +407,7 @@ export default function AdminPage() {
   }
 
   async function handleDeleteRecurso(id: string) {
-    if (!confirm("Eliminar este recurso?")) return;
+    if (!confirm("Eliminar este material?")) return;
     await supabase.from("recursos").delete().eq("id", id);
     fetchTodo();
   }
@@ -628,7 +628,7 @@ export default function AdminPage() {
 
               <div className="mb-8 flex items-center justify-between gap-3">
                 <h2 className="font-headline text-xl font-bold text-ds-on-surface">
-                  Recursos de la unidad
+                  Material de la unidad
                 </h2>
                 {!showRecursoForm && (
                   <Button
@@ -641,7 +641,7 @@ export default function AdminPage() {
                     className="rounded-full transition-all hover:brightness-110"
                   >
                     <Plus className="mr-2 h-4 w-4" />
-                    Nuevo Recurso
+                    Nuevo Material
                   </Button>
                 )}
               </div>
@@ -681,7 +681,7 @@ export default function AdminPage() {
 
               {recursosDeUnidad.length === 0 && !showRecursoForm && (
                 <p className="py-12 text-center text-ds-on-surface-variant">
-                  Esta unidad aun no tiene recursos. Agrega el primero.
+                  Esta unidad aun no tiene material. Agrega el primero.
                 </p>
               )}
             </>

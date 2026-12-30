@@ -38,7 +38,7 @@ export function ProgresoUnidad({
             aria-valuemin={0}
             aria-valuemax={total}
             aria-valuenow={hechos}
-            aria-label={`${hechos} de ${total} recursos abiertos`}
+            aria-label={`${hechos} de ${total} materiales abiertos`}
           >
             <div
               className="h-full rounded-full transition-[width] duration-500"

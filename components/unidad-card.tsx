@@ -32,6 +32,17 @@ export function UnidadCard({
   recursos,
   recursoCount,
 }: UnidadCardProps) {
+  // Las referencias se cuentan aparte: "20 materiales" asusta y no distingue lo
+  // que hay que hacer de lo que es de consulta.
+  const referencias = recursoCount - recursoIds.length;
+  const cuenta = [
+    recursoIds.length > 0 &&
+      `${recursoIds.length} ${recursoIds.length === 1 ? "material" : "materiales"}`,
+    referencias > 0 &&
+      `${referencias} ${referencias === 1 ? "referencia" : "referencias"}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const { accent: color, onAccent } = CATEGORIAS[unidad.categoria];
 
   return (
@@ -74,10 +85,10 @@ export function UnidadCard({
           <ProgresoUnidad recursoIds={recursoIds} accent={color} />
         </div>
 
-        <CardFooter className="items-center justify-between gap-3 border-0 bg-transparent px-4 pb-5 pt-2">
+        <CardFooter className="flex-wrap items-center justify-between gap-3 border-0 bg-transparent px-4 pb-5 pt-2">
           <Badge variant="outline">
             <FileText className="h-3.5 w-3.5" />
-            {recursoCount} {recursoCount === 1 ? "recurso" : "recursos"}
+            {cuenta}
           </Badge>
           <MarcaNuevo
             recursos={recursos}

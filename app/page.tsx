@@ -9,8 +9,8 @@ export default function Home() {
   // que falta algo. El texto sigue a lo que de verdad hay publicado.
   const subtitulo =
     CATEGORIAS_PUBLICAS.length > 1
-      ? "Selecciona tu nivel educativo para acceder a los recursos de estudio."
-      : "Entra para acceder a los recursos de estudio.";
+      ? "Selecciona tu nivel educativo para acceder al material de estudio."
+      : "Entra para acceder al material de estudio.";
 
   return (
     <>

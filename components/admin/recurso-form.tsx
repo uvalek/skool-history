@@ -1,11 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MarkdownEditor } from "@/components/markdown-editor";
-import { TIPOS_RECURSO, TIPOS_RECURSO_ORDEN } from "@/lib/tipos-recurso";
+import {
+  sugerirTipo,
+  TIPOS_RECURSO,
+  TIPOS_RECURSO_ORDEN,
+} from "@/lib/tipos-recurso";
 import type { TipoRecurso } from "@/lib/types/database";
 
 export interface RecursoFormValues {
@@ -139,29 +144,47 @@ export function RecursoForm({
     value: RecursoFormValues[K]
   ) => onChange({ ...values, [key]: value });
 
+  // El tipo se deduce del titulo hasta que ella elija uno a mano. Dieciseis
+  // tareas acabaron como "Teoria" porque era lo que venia marcado.
+  const [tipoElegido, setTipoElegido] = useState(editando);
+
+  function cambiarTitulo(titulo: string) {
+    onChange({
+      ...values,
+      titulo,
+      tipo: tipoElegido ? values.tipo : sugerirTipo(titulo),
+    });
+  }
+
   return (
     <Card className="mb-8 ring-0 admin-card shadow-editorial">
       <CardHeader>
         <CardTitle className="font-headline text-ds-on-surface">
-          {editando ? "Editar Recurso" : "Nuevo Recurso"}
+          {editando ? "Editar Material" : "Nuevo Material"}
         </CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="space-y-6">
           <div>
             <label className="mb-1 block text-sm font-medium text-ds-on-surface-variant">
-              Titulo del Recurso
+              Titulo del material
             </label>
             <Input
               value={values.titulo}
-              onChange={(e) => set("titulo", e.target.value)}
+              onChange={(e) => cambiarTitulo(e.target.value)}
               placeholder="Ej: Clase 1 - Introduccion"
               required
               className="bg-ds-surface-container-highest border-none"
             />
           </div>
 
-          <TipoPicker value={values.tipo} onChange={(t) => set("tipo", t)} />
+          <TipoPicker
+            value={values.tipo}
+            onChange={(t) => {
+              setTipoElegido(true);
+              set("tipo", t);
+            }}
+          />
 
           <div>
             <label className="mb-1 block text-sm font-medium text-ds-on-surface-variant">
@@ -170,12 +193,12 @@ export function RecursoForm({
             <MarkdownEditor
               value={values.descripcion}
               onChange={(v) => set("descripcion", v)}
-              placeholder="Describe el contenido de este recurso..."
+              placeholder="Describe el contenido de este material..."
             />
           </div>
 
           <UrlList
-            label="URLs de Video (YouTube)"
+            label="Videos (enlaces de YouTube)"
             placeholder="https://youtube.com/watch?v=..."
             urls={values.urlsVideo}
             onChange={(u) => set("urlsVideo", u)}
@@ -183,11 +206,11 @@ export function RecursoForm({
           />
 
           <UrlList
-            label="URLs de Recurso (Google Drive)"
+            label="Documentos (enlaces de Google Drive)"
             placeholder="https://drive.google.com/..."
             urls={values.urlsRecurso}
             onChange={(u) => set("urlsRecurso", u)}
-            addLabel="+ Agregar recurso"
+            addLabel="+ Agregar documento"
           />
 
           <div className="flex gap-3">
@@ -195,7 +218,7 @@ export function RecursoForm({
               type="submit"
               className="rounded-full bg-ds-primary text-ds-on-primary hover:bg-ds-primary-dim"
             >
-              {editando ? "Guardar Cambios" : "Crear Recurso"}
+              {editando ? "Guardar Cambios" : "Crear Material"}
             </Button>
             <Button
               type="button"

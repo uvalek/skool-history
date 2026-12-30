@@ -127,7 +127,7 @@ export function UsoView({
           icon={Play}
         />
         <StatCard
-          label="Paginas de recurso"
+          label="Paginas de material"
           value={resumen.recursos_abiertos}
           detail={
             resumen.ultima
@@ -193,7 +193,7 @@ export function UsoView({
               </div>
             ) : (
               <p className="py-6 text-center text-sm text-ds-on-surface-variant">
-                Nadie ha abierto ningun recurso todavia.
+                Nadie ha abierto ningun material todavia.
               </p>
             )}
           </CardContent>
@@ -234,7 +234,7 @@ export function UsoView({
               </div>
             ) : (
               <p className="py-6 text-center text-sm text-ds-on-surface-variant">
-                Todos los recursos se han abierto al menos una vez.
+                Todo el material se ha abierto al menos una vez.
               </p>
             )}
           </CardContent>
