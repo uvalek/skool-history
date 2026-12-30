@@ -11,7 +11,7 @@ interface ProgresoUnidadProps {
 }
 
 /**
- * Cuantos recursos de la unidad lleva vistos el alumno.
+ * Cuantos recursos de la unidad lleva abiertos el alumno.
  *
  * El hueco se reserva aunque no haya nada marcado: el servidor siempre pinta
  * cero y el valor real llega tras hidratar, asi que sin una altura fija la
@@ -38,7 +38,7 @@ export function ProgresoUnidad({
             aria-valuemin={0}
             aria-valuemax={total}
             aria-valuenow={hechos}
-            aria-label={`${hechos} de ${total} recursos vistos`}
+            aria-label={`${hechos} de ${total} recursos abiertos`}
           >
             <div
               className="h-full rounded-full transition-[width] duration-500"

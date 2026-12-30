@@ -15,6 +15,7 @@
 
 export const CLAVE_VISTOS = "progreso-vistos";
 export const CLAVE_ULTIMO = "progreso-ultimo";
+export const CLAVE_DESDE = "progreso-desde";
 
 /** id de recurso -> fecha ISO en que se marco. */
 export type Vistos = Record<string, string>;
@@ -83,11 +84,15 @@ export function suscribir(alCambiar: () => void): () => void {
   };
 }
 
-export function alternarVisto(recursoId: string) {
-  const actuales = { ...leerVistos() };
-  if (actuales[recursoId]) delete actuales[recursoId];
-  else actuales[recursoId] = new Date().toISOString();
-  escribir(CLAVE_VISTOS, actuales);
+/**
+ * Anota que el alumno abrio un recurso. Antes habia que tocar "Marcar como
+ * visto"; ahora basta con entrar, que es lo que la profesora quiere saber y lo
+ * que quita la marca de "Nuevo".
+ */
+export function marcarAbierto(recursoId: string) {
+  const actuales = leerVistos();
+  if (actuales[recursoId]) return;
+  escribir(CLAVE_VISTOS, { ...actuales, [recursoId]: new Date().toISOString() });
 }
 
 /** Cuantos de esos recursos estan vistos. Ignora ids que ya no existen. */
@@ -113,4 +118,48 @@ export function guardarUltimo(unidadId: string, recursoId: string) {
 
 export function leerUltimo(unidadId: string): string | null {
   return leerUltimos()[unidadId] ?? null;
+}
+
+/* ----------------------------- Lo nuevo ------------------------------- */
+
+/** Dias en que algo recien subido se anuncia tambien a quien llega por
+    primera vez. */
+const DIAS_NUEVO = 14;
+
+let desdeEnCache: string | null = null;
+
+/**
+ * Cuando entro este navegador por primera vez.
+ *
+ * Sin esta fecha, a un alumno que llega hoy los sesenta recursos le saldrian
+ * como "Nuevo" y la marca no diria nada. Con ella, quien ya venia ve todo lo
+ * que se subio desde entonces y no ha abierto, aunque tarde un mes en volver.
+ */
+export function primeraVisita(): string {
+  if (desdeEnCache) return desdeEnCache;
+  desdeEnCache = leerCrudo(CLAVE_DESDE);
+  if (!desdeEnCache) {
+    desdeEnCache = new Date().toISOString();
+    try {
+      localStorage.setItem(CLAVE_DESDE, desdeEnCache);
+    } catch {
+      // Sin almacenamiento cuenta como primera visita cada vez.
+    }
+  }
+  return desdeEnCache;
+}
+
+/** Si un recurso merece la marca de "Nuevo" para este alumno. */
+export function esNuevo(
+  recurso: { id: string; created_at: string },
+  vistos: Vistos,
+  desde: string | null
+): boolean {
+  // Nulo solo durante la hidratacion: el servidor no sabe quien entra.
+  if (!desde || vistos[recurso.id]) return false;
+  const subido = new Date(recurso.created_at).getTime();
+  return (
+    subido > new Date(desde).getTime() ||
+    Date.now() - subido < DIAS_NUEVO * 86_400_000
+  );
 }

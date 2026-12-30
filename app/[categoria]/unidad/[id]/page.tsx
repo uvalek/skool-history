@@ -7,15 +7,10 @@ import type { Unidad, Recurso } from "@/lib/types/database";
 
 export default async function UnidadPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ categoria: string; id: string }>;
-  // ?recurso=<id> abre ese recurso en vez del primero. Lo usa el buscador, y
-  // de paso hace que un recurso suelto se pueda compartir con un enlace.
-  searchParams: Promise<{ recurso?: string }>;
 }) {
   const { categoria, id } = await params;
-  const { recurso } = await searchParams;
   if (!esCategoriaPublica(categoria)) notFound();
 
   const supabase = await createClient();
@@ -39,11 +34,7 @@ export default async function UnidadPage({
   return (
     <>
       <Navbar />
-      <UnidadDetail
-        unidad={unidad}
-        recursos={recursos || []}
-        recursoInicial={recurso ?? null}
-      />
+      <UnidadDetail unidad={unidad} recursos={recursos || []} />
     </>
   );
 }

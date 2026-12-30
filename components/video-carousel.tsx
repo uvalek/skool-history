@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Clapperboard, Play } from "lucide-react";
+import { alReproducir } from "@/lib/youtube";
 
 interface VideoCarouselProps {
   videos: string[];
@@ -13,6 +14,8 @@ interface VideoCarouselProps {
     accentLightText: string;
     linkColor: string;
   };
+  /** Se le dio play a alguno. */
+  onReproducir?: () => void;
 }
 
 function extractYouTubeId(url: string): string | null {
@@ -22,8 +25,24 @@ function extractYouTubeId(url: string): string | null {
   return match ? match[1] : null;
 }
 
-export function VideoCarousel({ videos, titulo, theme }: VideoCarouselProps) {
+export function VideoCarousel({
+  videos,
+  titulo,
+  theme,
+  onReproducir,
+}: VideoCarouselProps) {
   const [index, setIndex] = useState(0);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  // En una referencia para que volver a pintar no reconecte el reproductor.
+  const avisarRef = useRef(onReproducir);
+  useEffect(() => {
+    avisarRef.current = onReproducir;
+  });
+
+  useEffect(() => {
+    if (!iframeRef.current) return;
+    return alReproducir(iframeRef.current, () => avisarRef.current?.());
+  }, [index]);
 
   if (videos.length === 0) return null;
 
@@ -80,7 +99,9 @@ export function VideoCarousel({ videos, titulo, theme }: VideoCarouselProps) {
           // el anterior deje de reproducirse.
           <iframe
             key={videoId}
-            src={`https://www.youtube.com/embed/${videoId}`}
+            ref={iframeRef}
+            // enablejsapi deja que YouTube avise cuando empieza a reproducir.
+            src={`https://www.youtube.com/embed/${videoId}?enablejsapi=1&playsinline=1`}
             title={`${titulo} — video ${index + 1} de ${total}`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
@@ -92,6 +113,7 @@ export function VideoCarousel({ videos, titulo, theme }: VideoCarouselProps) {
               <Play className="mx-auto mb-2 h-12 w-12 text-ds-on-surface-variant" />
               <a
                 href={actual}
+                onClick={() => onReproducir?.()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:underline"

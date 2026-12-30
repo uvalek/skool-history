@@ -2,7 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import {
+  leerUltimo,
   leerVistos,
+  primeraVisita,
   suscribir,
   vistosEnServidor,
   type Vistos,
@@ -18,4 +20,18 @@ import {
  */
 export function useVistos(): Vistos {
   return useSyncExternalStore(suscribir, leerVistos, vistosEnServidor);
+}
+
+/** Fecha de la primera visita; nula en el servidor y al hidratar. */
+export function usePrimeraVisita(): string | null {
+  return useSyncExternalStore(suscribir, primeraVisita, () => null);
+}
+
+/** El ultimo recurso que abrio en una unidad, para ofrecerle retomar. */
+export function useUltimo(unidadId: string): string | null {
+  return useSyncExternalStore(
+    suscribir,
+    () => leerUltimo(unidadId),
+    () => null
+  );
 }

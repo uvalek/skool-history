@@ -1,6 +1,5 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
 import type { Categoria } from "@/lib/types/database";
 
 const CLAVE_SESION = "sesion";
@@ -51,6 +50,9 @@ interface Vista {
   unidadId: string;
   /** Nulo cuando solo se abrio la unidad. */
   recursoId?: string | null;
+  /** Que paso: se vio la pagina, se abrio un archivo o se le dio play a un
+      video. */
+  accion?: "vista" | "documento" | "video";
 }
 
 /**
@@ -58,24 +60,37 @@ interface Vista {
  * el alumno vino a estudiar, y una estadistica que falla no deberia quitarle
  * ni un milisegundo ni llenarle la consola de rojo.
  */
-export function registrarVista({ categoria, unidadId, recursoId }: Vista) {
+export function registrarVista({
+  categoria,
+  unidadId,
+  recursoId,
+  accion = "vista",
+}: Vista) {
   const sesion = idDeSesion();
   if (!sesion) return;
 
-  const clave = `${unidadId}:${recursoId ?? ""}`;
+  const clave = `${unidadId}:${recursoId ?? ""}:${accion}`;
   if (yaEnviada(clave)) return;
 
-  try {
-    createClient()
-      .from("vistas")
-      .insert({
-        categoria,
-        unidad_id: unidadId,
-        recurso_id: recursoId ?? null,
-        sesion,
-      })
-      .then(() => {});
-  } catch {
+  // Con fetch y keepalive en vez del cliente de Supabase: al tocar un
+  // documento el telefono salta a la app de Drive y congela esta pagina, y una
+  // peticion normal se cancelaria justo cuando habia algo que contar.
+  fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/vistas`, {
+    method: "POST",
+    keepalive: true,
+    headers: {
+      apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify({
+      categoria,
+      unidad_id: unidadId,
+      recurso_id: recursoId ?? null,
+      sesion,
+      accion,
+    }),
+  }).catch(() => {
     // Igual que arriba: en silencio.
-  }
+  });
 }

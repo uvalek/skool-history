@@ -30,17 +30,17 @@ export function HeroSection({ title, subtitle, categoria }: HeroSectionProps) {
     <section className="px-6 pt-6 pb-2">
       <div className="mx-auto max-w-7xl">
         <div
-          className="rounded-2xl px-8 py-12 md:px-12 md:py-16"
+          className="rounded-2xl px-6 py-7 md:px-12 md:py-14"
           style={{ background: estilos.gradient, boxShadow: estilos.shadow }}
         >
           <h1
-            className="font-headline text-4xl font-extrabold tracking-tight md:text-5xl"
+            className="font-headline text-[1.75rem] font-extrabold leading-tight tracking-tight md:text-5xl"
             style={{ color: estilos.titleColor }}
           >
             {title}
           </h1>
           <p
-            className="mt-4 max-w-2xl text-lg"
+            className="mt-2 max-w-2xl text-sm md:mt-4 md:text-lg"
             style={{ color: estilos.subtitleColor }}
           >
             {subtitle}

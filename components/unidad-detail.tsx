@@ -1,23 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   Download,
   FileText,
+  List,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { VideoCarousel } from "@/components/video-carousel";
 import { UltimaActualizacion } from "@/components/ultima-actualizacion";
 import { EtiquetaTipo } from "@/components/etiqueta-tipo";
-import { BotonVisto } from "@/components/boton-visto";
-import { guardarUltimo, leerUltimo } from "@/lib/progreso";
+import { MarcaNuevo } from "@/components/marca-nuevo";
+import { guardarUltimo, marcarAbierto } from "@/lib/progreso";
 import { registrarVista } from "@/lib/vistas";
-import { useVistos } from "@/lib/usar-progreso";
+import { useUltimo, useVistos } from "@/lib/usar-progreso";
 import { CATEGORIAS } from "@/lib/categorias";
+import { cn } from "@/lib/utils";
 import {
   TIPOS_RECURSO,
   TIPOS_RECURSO_ORDEN,
@@ -28,19 +31,17 @@ import type { Recurso, Unidad } from "@/lib/types/database";
 interface UnidadDetailProps {
   unidad: Unidad;
   recursos: Recurso[];
-  /** Recurso que pidio la URL (?recurso=). Manda sobre el que se retoma. */
-  recursoInicial?: string | null;
 }
 
 
-export function UnidadDetail({
-  unidad,
-  recursos,
-  recursoInicial = null,
-}: UnidadDetailProps) {
-  const [selectedIndex, setSelectedIndex] = useState(0);
+export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
   const vistos = useVistos();
+  const ultimo = useUltimo(unidad.id);
   const contenidoRef = useRef<HTMLElement>(null);
+  // Que recurso esta abierto vive en la direccion, no en el estado: asi el
+  // boton "atras" del telefono regresa a la lista en vez de sacar al alumno de
+  // la unidad, y cualquier recurso se puede compartir con su enlace.
+  const recursoId = useSearchParams().get("recurso");
 
   // La lista se agrupa por tipo de material: la teoria primero, la
   // bibliografia al final. Antes todo venia seguido y el alumno no podia
@@ -68,56 +69,97 @@ export function UnidadDetail({
   // Con un solo grupo el encabezado no separa nada y solo mete ruido.
   const mostrarEncabezados = grupos.length > 1;
 
-  const selectedRecurso = ordenados[selectedIndex] || null;
+  // -1 cuando no hay ninguno elegido: en el telefono se ve solo la lista.
+  const selectedIndex = ordenados.findIndex((r) => r.id === recursoId);
+  const selectedRecurso: Recurso | null = ordenados[selectedIndex] ?? null;
+  const abiertoId = selectedRecurso?.id ?? null;
 
-  // Abre el recurso que pidio la URL o, si no pidio ninguno, retoma donde se
-  // quedo. Va en un efecto y no en el estado inicial porque localStorage no
-  // existe en el servidor: leerlo al construir el estado haria que el HTML del
-  // servidor y el del cliente no coincidieran.
-  useEffect(() => {
-    const objetivo = recursoInicial || leerUltimo(unidad.id);
-    if (!objetivo) return;
-    const i = ordenados.findIndex((r) => r.id === objetivo);
-    if (i > 0) setSelectedIndex(i);
-  }, [unidad.id, ordenados, recursoInicial]);
+  const base = `/${unidad.categoria}/unidad/${unidad.id}`;
+  const enlace = (recurso: Recurso) => `${base}?recurso=${recurso.id}`;
 
   // Cuenta anonima para que la profesora sepa si el portal se usa. Va en un
   // efecto, no en el onClick, para que tambien cuente al llegar por un enlace
-  // directo o al retomar donde se quedo.
+  // directo.
   useEffect(() => {
     registrarVista({ categoria: unidad.categoria, unidadId: unidad.id });
   }, [unidad.id, unidad.categoria]);
 
   useEffect(() => {
-    if (!selectedRecurso) return;
+    if (!abiertoId) return;
+    marcarAbierto(abiertoId);
+    guardarUltimo(unidad.id, abiertoId);
     registrarVista({
       categoria: unidad.categoria,
       unidadId: unidad.id,
-      recursoId: selectedRecurso.id,
+      recursoId: abiertoId,
     });
-  }, [unidad.id, unidad.categoria, selectedRecurso]);
+  }, [unidad.id, unidad.categoria, abiertoId]);
 
-  function seleccionar(index: number) {
-    const recurso = ordenados[index];
-    if (!recurso) return;
+  /** Lo que de verdad le interesa a la profesora: que abrieron el contenido. */
+  function registrarMaterial(accion: "documento" | "video") {
+    if (!abiertoId) return;
+    registrarVista({
+      categoria: unidad.categoria,
+      unidadId: unidad.id,
+      recursoId: abiertoId,
+      accion,
+    });
+  }
 
-    setSelectedIndex(index);
-    guardarUltimo(unidad.id, recurso.id);
+  // Donde iba la lista y si se entro al recurso desde ella.
+  const scrollDeLista = useRef(0);
+  const vinoDeLaLista = useRef(false);
+  const abiertoAntes = useRef(abiertoId);
 
-    // Traer el contenido a la vista, pero solo si hace falta. Al pulsar
-    // "Siguiente" se esta al final de un recurso largo y sin esto el
-    // siguiente empezaba fuera de pantalla; en cambio, si el contenido ya
-    // esta arriba, mover la pagina seria un salto gratuito.
-    const el = contenidoRef.current;
-    if (el && el.getBoundingClientRect().top < 0) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+  // En el telefono la lista y el recurso son pantallas distintas: cada recurso
+  // empieza arriba, y al volver la lista esta donde se dejo. En pantalla ancha
+  // la lista sigue a la vista y solo se sube si el contenido quedo escondido.
+  useLayoutEffect(() => {
+    if (abiertoAntes.current === abiertoId) return;
+    abiertoAntes.current = abiertoId;
+    if (!abiertoId) {
+      vinoDeLaLista.current = false;
+      window.scrollTo(0, scrollDeLista.current);
+    } else if (
+      !window.matchMedia("(min-width: 768px)").matches ||
+      (contenidoRef.current?.getBoundingClientRect().top ?? 0) < 0
+    ) {
+      window.scrollTo(0, 0);
     }
+  }, [abiertoId]);
+
+  /**
+   * Cambia de recurso sin pedirle nada al servidor: ya estan todos aqui. Next
+   * mantiene useSearchParams al dia con estas dos llamadas.
+   *
+   * Pasar de un recurso a otro reemplaza la entrada del historial en vez de
+   * apilarla; si no, tras avanzar cinco recursos habria que tocar "atras"
+   * cinco veces para regresar a la lista.
+   */
+  function abrir(e: React.MouseEvent, recurso: Recurso) {
+    // Abrir en otra pestana sigue siendo cosa del navegador.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (abiertoId) {
+      window.history.replaceState(null, "", enlace(recurso));
+    } else {
+      scrollDeLista.current = window.scrollY;
+      vinoDeLaLista.current = true;
+      window.history.pushState(null, "", enlace(recurso));
+    }
+  }
+
+  function volverALista(e: React.MouseEvent) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (vinoDeLaLista.current) window.history.back();
+    else window.history.replaceState(null, "", base);
   }
 
   // Recorrido secuencial, en el orden que se ve en la lista.
   const anterior = selectedIndex > 0 ? ordenados[selectedIndex - 1] : null;
   const siguiente =
-    selectedIndex < ordenados.length - 1
+    selectedRecurso && selectedIndex < ordenados.length - 1
       ? ordenados[selectedIndex + 1]
       : null;
   const c = CATEGORIAS[unidad.categoria];
@@ -136,30 +178,60 @@ export function UnidadDetail({
   const videos = selectedRecurso?.urls_video.filter(Boolean) ?? [];
   const archivos = selectedRecurso?.urls_recurso.filter(Boolean) ?? [];
 
+  // Por donde empezar cuando no hay nada elegido: donde se quedo o el primero.
+  const paraRetomar = ordenados.find((r) => r.id === ultimo) ?? null;
+  const sugerido = paraRetomar ?? ordenados[0] ?? null;
+
   return (
     <div className="flex min-h-[calc(100vh-64px)] flex-col">
       {/* Breadcrumb */}
       <div className="border-b ghost-border bg-ds-surface-container-low px-6 py-3">
         <div className="mx-auto flex max-w-7xl items-center gap-2 text-sm">
-          <Link
-            href={`/${unidad.categoria}`}
-            className="flex items-center gap-1 hover:underline"
-            style={{ color: theme.linkColor }}
+          {/* En el telefono, dentro de un recurso, "atras" es la lista. */}
+          {selectedRecurso && (
+            <Link
+              href={base}
+              onClick={volverALista}
+              className="flex min-h-8 min-w-0 items-center gap-1.5 font-semibold md:hidden"
+              style={{ color: theme.linkColor }}
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0" />
+              <span className="truncate">{unidad.titulo}</span>
+            </Link>
+          )}
+          <span
+            className={cn(
+              "min-w-0 items-center gap-2",
+              selectedRecurso ? "hidden md:flex" : "flex"
+            )}
           >
-            <ArrowLeft className="h-4 w-4" />
-            {c.label}
-          </Link>
-          <span className="text-ds-on-surface-variant">/</span>
-          <span className="font-medium text-ds-on-surface">
-            {unidad.titulo}
+            <Link
+              href={`/${unidad.categoria}`}
+              className="flex min-h-8 shrink-0 items-center gap-1 hover:underline"
+              style={{ color: theme.linkColor }}
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {c.label}
+            </Link>
+            <span className="text-ds-on-surface-variant">/</span>
+            <span className="truncate font-medium text-ds-on-surface">
+              {unidad.titulo}
+            </span>
           </span>
         </div>
       </div>
 
       {/* Layout principal */}
       <div className="unidad-layout mx-auto w-full max-w-7xl flex-1">
-        {/* Sidebar - Lista de recursos */}
-        <aside className="border-b md:border-b-0 md:border-r ghost-border bg-ds-surface-container-low overflow-y-auto">
+        {/* Lista de recursos: columna en pantalla ancha, pantalla propia en el
+            telefono. Antes iba apilada sobre el contenido, y con once recursos
+            tocar uno no cambiaba nada a la vista: quedaba debajo del borde. */}
+        <aside
+          className={cn(
+            "flex-1 overflow-y-auto bg-ds-surface-container-low ghost-border md:block md:border-r",
+            selectedRecurso && "hidden"
+          )}
+        >
           <div className="p-4">
             <h2 className="font-headline text-sm font-semibold text-ds-on-surface-variant uppercase tracking-wider">
               Contenido de la unidad
@@ -188,9 +260,14 @@ export function UnidadDetail({
                     )}
                     <div className="space-y-1">
                       {grupo.items.map(({ recurso, index }) => (
-                        <button
+                        <Link
                           key={recurso.id}
-                          onClick={() => seleccionar(index)}
+                          href={enlace(recurso)}
+                          prefetch={false}
+                          onClick={(e) => abrir(e, recurso)}
+                          aria-current={
+                            selectedIndex === index ? "page" : undefined
+                          }
                           className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-all"
                           style={
                             selectedIndex === index
@@ -218,9 +295,22 @@ export function UnidadDetail({
                           >
                             {index + 1}
                           </span>
-                          <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                            {recurso.titulo}
+                          <span className="min-w-0 flex-1">
+                            <span className="line-clamp-2 text-sm font-medium">
+                              {recurso.titulo}
+                            </span>
+                            {recurso.id === ultimo &&
+                              selectedIndex !== index && (
+                                <span className="block text-xs text-ds-on-surface-variant">
+                                  Aquí te quedaste
+                                </span>
+                              )}
                           </span>
+                          <MarcaNuevo
+                            recursos={[recurso]}
+                            accent={theme.accent}
+                            onAccent={theme.accentText}
+                          />
                           {vistos[recurso.id] && (
                             <Check
                               className="h-4 w-4 shrink-0"
@@ -230,10 +320,10 @@ export function UnidadDetail({
                                   ? undefined
                                   : { color: theme.accent }
                               }
-                              aria-label="Visto"
+                              aria-label="Abierto"
                             />
                           )}
-                        </button>
+                        </Link>
                       ))}
                     </div>
                   </div>
@@ -244,7 +334,14 @@ export function UnidadDetail({
         </aside>
 
         {/* Contenido principal - Video/Links */}
-        <main ref={contenidoRef} className="min-w-0 p-6 md:p-8">
+        <main
+          ref={contenidoRef}
+          className={cn(
+            // Abajo cabe la barra fija del telefono.
+            "min-w-0 p-6 pb-28 md:block md:p-8",
+            !selectedRecurso && "hidden"
+          )}
+        >
           {selectedRecurso ? (
             <div className="space-y-6">
               <div>
@@ -260,17 +357,6 @@ export function UnidadDetail({
                   actualizado={selectedRecurso.updated_at}
                   className="mt-1 block"
                 />
-                {/* Una referencia no se "termina": es material de consulta y
-                    no entra en la barra de progreso, asi que ofrecer el boton
-                    seria prometer un avance que nunca se moveria. */}
-                {tipoRecurso(selectedRecurso.tipo).cuenta && (
-                  <BotonVisto
-                    recursoId={selectedRecurso.id}
-                    accent={theme.accent}
-                    onAccent={theme.accentText}
-                    className="mt-3"
-                  />
-                )}
               </div>
 
               {/* Videos: uno embebido, con carrusel si hay varios */}
@@ -279,6 +365,7 @@ export function UnidadDetail({
                 videos={videos}
                 titulo={selectedRecurso.titulo}
                 theme={theme}
+                onReproducir={() => registrarMaterial("video")}
               />
 
               {/* Material descargable, justo debajo de los videos */}
@@ -292,9 +379,10 @@ export function UnidadDetail({
                       <a
                         key={i}
                         href={url}
+                        onClick={() => registrarMaterial("documento")}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center rounded-full px-3 py-1.5 text-sm font-medium transition-colors"
+                        className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors"
                         style={{
                           backgroundColor: theme.downloadBg,
                           color: theme.downloadText,
@@ -313,21 +401,37 @@ export function UnidadDetail({
               {/* Descripción */}
               {selectedRecurso.descripcion && (
                 <div className="rounded-xl bg-ds-surface-container-low p-5 prose-ds text-sm">
-                  <ReactMarkdown>{selectedRecurso.descripcion}</ReactMarkdown>
+                  <ReactMarkdown
+                    components={{
+                      // La profesora tambien pega enlaces de Drive dentro del
+                      // texto, y abrirlos cuenta igual que el boton.
+                      a: ({ href, children }) => (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => registrarMaterial("documento")}
+                        >
+                          {children}
+                        </a>
+                      ),
+                    }}
+                  >
+                    {selectedRecurso.descripcion}
+                  </ReactMarkdown>
                 </div>
               )}
 
-              {/* Paso al siguiente recurso. Hasta ahora el unico camino era
-                  volver a la lista, y en el telefono esa lista esta arriba
-                  del todo: avanzar costaba subir, buscar y bajar otra vez.
-                  Se muestra el titulo del destino y no solo una flecha,
-                  porque saber que viene despues es parte de decidir si
-                  seguir ahora o dejarlo aqui. */}
-              <nav className="flex flex-wrap items-stretch justify-between gap-3 border-t ghost-border pt-6">
+              {/* Paso al siguiente recurso en pantalla ancha; el telefono
+                  tiene su barra fija. Se muestra el titulo del destino y no
+                  solo una flecha, porque saber que viene despues es parte de
+                  decidir si seguir ahora o dejarlo aqui. */}
+              <nav className="hidden items-stretch justify-between gap-3 pt-6 md:flex">
                 {anterior ? (
-                  <button
-                    type="button"
-                    onClick={() => seleccionar(selectedIndex - 1)}
+                  <Link
+                    href={enlace(anterior)}
+                    prefetch={false}
+                    onClick={(e) => abrir(e, anterior)}
                     className="group flex min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:bg-ds-surface-container-low sm:max-w-[48%]"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0 text-ds-on-surface-variant transition-transform group-hover:-translate-x-0.5" />
@@ -339,7 +443,7 @@ export function UnidadDetail({
                         {anterior.titulo}
                       </span>
                     </span>
-                  </button>
+                  </Link>
                 ) : (
                   // Hueco para que el boton de seguir no se vaya a la
                   // izquierda cuando este es el primer recurso.
@@ -347,9 +451,10 @@ export function UnidadDetail({
                 )}
 
                 {siguiente ? (
-                  <button
-                    type="button"
-                    onClick={() => seleccionar(selectedIndex + 1)}
+                  <Link
+                    href={enlace(siguiente)}
+                    prefetch={false}
+                    onClick={(e) => abrir(e, siguiente)}
                     className="group ml-auto flex min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-2 text-right transition-colors hover:bg-ds-surface-container-low sm:max-w-[48%]"
                   >
                     <span className="min-w-0">
@@ -361,7 +466,7 @@ export function UnidadDetail({
                       </span>
                     </span>
                     <ArrowRight className="h-4 w-4 shrink-0 text-ds-on-surface-variant transition-transform group-hover:translate-x-0.5" />
-                  </button>
+                  </Link>
                 ) : (
                   // Final de la unidad. Sin esto el ultimo recurso era un
                   // callejon sin salida; no dice "terminaste" porque haber
@@ -378,15 +483,93 @@ export function UnidadDetail({
               </nav>
             </div>
           ) : (
-            <div className="flex h-full items-center justify-center">
-              <div className="text-center text-ds-on-surface-variant">
-                <FileText className="mx-auto mb-3 h-12 w-12" />
-                <p>Selecciona un recurso de la lista</p>
+            // Solo en pantalla ancha. Antes se abria el primer recurso por su
+            // cuenta, y eso lo contaba como visto aunque nadie lo eligiera.
+            <div className="flex h-full min-h-80 items-center justify-center">
+              <div className="max-w-md text-center">
+                <FileText className="mx-auto mb-4 h-12 w-12 text-ds-on-surface-variant" />
+                <h1 className="font-headline text-2xl font-bold text-ds-on-surface">
+                  {unidad.titulo}
+                </h1>
+                {unidad.descripcion && (
+                  <p className="mt-2 text-ds-on-surface-variant">
+                    {unidad.descripcion}
+                  </p>
+                )}
+                {sugerido ? (
+                  <Link
+                    href={enlace(sugerido)}
+                    prefetch={false}
+                    onClick={(e) => abrir(e, sugerido)}
+                    className="mt-6 inline-flex min-h-11 max-w-full items-center gap-2 rounded-full px-5 text-sm font-bold"
+                    style={{
+                      backgroundColor: theme.accent,
+                      color: theme.accentText,
+                    }}
+                  >
+                    <span className="truncate">
+                      {paraRetomar ? "Continuar: " : "Empezar: "}
+                      {sugerido.titulo}
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0" />
+                  </Link>
+                ) : (
+                  <p className="mt-6 text-ds-on-surface-variant">
+                    Esta unidad todavía no tiene recursos.
+                  </p>
+                )}
               </div>
             </div>
           )}
         </main>
       </div>
+
+      {/* Barra al alcance del pulgar, solo en el telefono. */}
+      {selectedRecurso && (
+        <div
+          className="fixed inset-x-0 bottom-0 z-40 flex gap-2 bg-ds-surface-container-low px-3 pt-3 md:hidden"
+          style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
+        >
+          <Link
+            href={base}
+            onClick={volverALista}
+            className="flex min-h-12 items-center gap-2 rounded-2xl bg-ds-surface-container-highest px-4 text-sm font-bold text-ds-on-surface"
+          >
+            <List className="h-4 w-4" />
+            Lista
+          </Link>
+          {siguiente ? (
+            <Link
+              href={enlace(siguiente)}
+              prefetch={false}
+              onClick={(e) => abrir(e, siguiente)}
+              className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-2xl px-4 text-sm font-bold"
+              style={{
+                backgroundColor: theme.accent,
+                color: theme.accentText,
+              }}
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-medium">Siguiente</span>
+                <span className="block truncate">{siguiente.titulo}</span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0" />
+            </Link>
+          ) : (
+            <Link
+              href={`/${unidad.categoria}`}
+              className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-2xl px-4 text-sm font-bold"
+              style={{
+                backgroundColor: theme.accent,
+                color: theme.accentText,
+              }}
+            >
+              Ver las demás unidades
+              <ArrowRight className="h-4 w-4 shrink-0" />
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   );
 }

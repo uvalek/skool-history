@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Eye, EyeOff, MousePointerClick, Users } from "lucide-react";
+import { Eye, EyeOff, FileDown, Play, Users } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/admin/stat-card";
 import { EtiquetaTipo } from "@/components/etiqueta-tipo";
@@ -103,10 +103,11 @@ export function UsoView({
         <p className="mt-1 text-sm text-ds-on-surface-variant">
           Ultimos {DIAS_DE_USO} dias. Son visitas anonimas: el portal no pide
           cuenta a los alumnos, asi que no sabe quien entro, solo que se abrio.
+          Los documentos y videos se cuentan desde el 29 de diciembre de 2026.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Veces que entraron"
           value={resumen.sesiones}
@@ -114,20 +115,26 @@ export function UsoView({
           icon={Users}
         />
         <StatCard
-          label="Unidades abiertas"
-          value={resumen.unidades_abiertas}
-          detail="Cuantas veces se abrio una unidad"
-          icon={Eye}
+          label="Documentos abiertos"
+          value={resumen.documentos_abiertos}
+          detail="Tocaron el archivo, no solo su pagina"
+          icon={FileDown}
         />
         <StatCard
-          label="Recursos abiertos"
+          label="Videos vistos"
+          value={resumen.videos_vistos}
+          detail="Le dieron play"
+          icon={Play}
+        />
+        <StatCard
+          label="Paginas de recurso"
           value={resumen.recursos_abiertos}
           detail={
             resumen.ultima
               ? `Ultima visita ${tiempoRelativo(resumen.ultima)}`
               : "Sin visitas todavia"
           }
-          icon={MousePointerClick}
+          icon={Eye}
         />
       </div>
 
@@ -156,7 +163,7 @@ export function UsoView({
           <CardContent className="pt-0">
             {resumen.por_recurso.length > 0 ? (
               <div className="space-y-1">
-                {resumen.por_recurso.map(({ recurso_id, n }) => {
+                {resumen.por_recurso.map(({ recurso_id, n, material }) => {
                   const recurso = recursosPorId.get(recurso_id);
                   if (!recurso) return null;
                   return (
@@ -166,7 +173,7 @@ export function UsoView({
                       className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-ds-surface-container-high"
                     >
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ds-surface-container-highest text-sm font-semibold text-ds-primary">
-                        {n}
+                        {material}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-ds-on-surface">
@@ -176,6 +183,8 @@ export function UsoView({
                           {(recurso.unidad_id &&
                             titulosDeUnidad.get(recurso.unidad_id)) ||
                             "Sin unidad"}
+                          {" · "}
+                          {n === 1 ? "1 visita" : `${n} visitas`} a su pagina
                         </span>
                       </span>
                     </button>

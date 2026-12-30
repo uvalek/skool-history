@@ -6,6 +6,7 @@ import {
   BuscadorCategoria,
   type RecursoBuscable,
 } from "@/components/buscador-categoria";
+import { LoNuevo, type RecursoReciente } from "@/components/lo-nuevo";
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIAS, esCategoriaPublica } from "@/lib/categorias";
 import { tipoRecurso } from "@/lib/tipos-recurso";
@@ -47,6 +48,7 @@ export default async function CategoriaPage({
   // Lo minimo para que el buscador trabaje en el navegador: titulo y tipo.
   // Las descripciones se quedan en el servidor, que son markdown largo.
   const recursosBuscables: RecursoBuscable[] = [];
+  const recientes: RecursoReciente[] = [];
 
   if (unidadIds.length > 0) {
     const titulosDeUnidad = new Map(
@@ -55,7 +57,7 @@ export default async function CategoriaPage({
 
     const { data: filas } = await supabase
       .from("recursos")
-      .select("id, unidad_id, tipo, titulo")
+      .select("id, unidad_id, tipo, titulo, created_at")
       .in("unidad_id", unidadIds)
       .order("orden", { ascending: true });
 
@@ -71,7 +73,15 @@ export default async function CategoriaPage({
         unidadId: fila.unidad_id,
         unidadTitulo: titulosDeUnidad.get(fila.unidad_id) || "",
       });
+      recientes.push({
+        id: fila.id,
+        titulo: fila.titulo,
+        created_at: fila.created_at,
+        unidadId: fila.unidad_id,
+        unidadTitulo: titulosDeUnidad.get(fila.unidad_id) || "",
+      });
     }
+    recientes.sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
 
   return (
@@ -82,7 +92,7 @@ export default async function CategoriaPage({
         subtitle={config.heroSubtitulo}
         categoria={categoria}
       />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-12">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-6 md:py-12">
         {unidades && unidades.length > 0 ? (
           <BuscadorCategoria
             categoria={categoria}
@@ -95,12 +105,17 @@ export default async function CategoriaPage({
             }))}
             recursos={recursosBuscables}
           >
+            <LoNuevo categoria={categoria} recientes={recientes.slice(0, 4)} />
+            <h2 className="mb-4 font-headline text-xl font-bold text-ds-on-surface">
+              Unidades
+            </h2>
             <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
               {unidades.map((unidad) => (
                 <UnidadCard
                   key={unidad.id}
                   unidad={unidad}
                   recursoIds={idsQueCuentanPorUnidad[unidad.id] || []}
+                  recursos={recientes.filter((r) => r.unidadId === unidad.id)}
                   recursoCount={totalPorUnidad[unidad.id] || 0}
                 />
               ))}

@@ -100,12 +100,17 @@ export interface UnidadConRecursos extends Unidad {
 export interface ResumenDeUso {
   unidades_abiertas: number;
   recursos_abiertos: number;
+  /** Toques a un archivo, no solo a su pagina. */
+  documentos_abiertos: number;
+  /** Videos a los que se les dio play. */
+  videos_vistos: number;
   /** Veces que alguien abrio el portal, no personas distintas. */
   sesiones: number;
   ultima: string | null;
   por_dia: { dia: string; n: number }[];
   por_unidad: { unidad_id: string; n: number }[];
-  por_recurso: { recurso_id: string; n: number }[];
+  /** n: veces que se vio la pagina; material: veces que se abrio su contenido. */
+  por_recurso: { recurso_id: string; n: number; material: number }[];
   /** Ids de los recursos con al menos una visita en la ventana. */
   recursos_vistos: string[];
 }

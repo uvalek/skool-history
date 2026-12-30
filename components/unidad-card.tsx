@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { UnidadBanner } from "@/components/unidad-banner";
 import { UltimaActualizacion } from "@/components/ultima-actualizacion";
+import { MarcaNuevo } from "@/components/marca-nuevo";
 import { ProgresoUnidad } from "@/components/progreso-unidad";
 import { CATEGORIAS } from "@/lib/categorias";
 import type { Unidad } from "@/lib/types/database";
@@ -19,6 +20,8 @@ interface UnidadCardProps {
   /** Ids de los recursos que cuentan como avance (todo menos las
       referencias): cruzados con lo que el alumno lleva visto, dan la barra. */
   recursoIds: string[];
+  /** Todos sus recursos, para avisar cuantos son nuevos para el alumno. */
+  recursos: { id: string; created_at: string }[];
   /** Cuanto material tiene la unidad en total, referencias incluidas. */
   recursoCount: number;
 }
@@ -26,9 +29,10 @@ interface UnidadCardProps {
 export function UnidadCard({
   unidad,
   recursoIds,
+  recursos,
   recursoCount,
 }: UnidadCardProps) {
-  const color = CATEGORIAS[unidad.categoria].accent;
+  const { accent: color, onAccent } = CATEGORIAS[unidad.categoria];
 
   return (
     <Link
@@ -75,6 +79,13 @@ export function UnidadCard({
             <FileText className="h-3.5 w-3.5" />
             {recursoCount} {recursoCount === 1 ? "recurso" : "recursos"}
           </Badge>
+          <MarcaNuevo
+            recursos={recursos}
+            accent={color}
+            onAccent={onAccent}
+            contar
+            className="mr-auto"
+          />
           <span
             className="inline-flex items-center gap-1 text-sm font-semibold transition-transform group-hover:translate-x-0.5"
             style={{ color }}

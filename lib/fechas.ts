@@ -42,6 +42,25 @@ export function fechaCompleta(fecha: string): string {
   });
 }
 
+/**
+ * "ayer", "hace 3 dias" y, pasada una semana, "26 de noviembre".
+ *
+ * Para lo recien subido "el mes pasado" no dice nada: el alumno quiere ubicar
+ * el dia. El anio solo aparece si no es el actual.
+ */
+export function fechaDeSubida(fecha: string): string {
+  if (diasDesde(fecha) < 7) return tiempoRelativo(fecha);
+  const anio = (f: Date) =>
+    f.toLocaleDateString("es-MX", { year: "numeric", timeZone: ZONA });
+  const f = new Date(fecha);
+  return f.toLocaleDateString("es-MX", {
+    day: "numeric",
+    month: "long",
+    year: anio(f) === anio(new Date()) ? undefined : "numeric",
+    timeZone: ZONA,
+  });
+}
+
 /** Valor del atributo dateTime: Postgres devuelve un espacio donde ISO pide T. */
 export function fechaISO(fecha: string): string {
   return new Date(fecha).toISOString();
