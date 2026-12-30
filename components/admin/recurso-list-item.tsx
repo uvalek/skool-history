@@ -51,17 +51,19 @@ export function RecursoListItem({
             >
               <GripVertical className="h-5 w-5" />
             </button>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ds-surface-container-highest text-sm font-semibold text-ds-on-surface-variant">
+            <span className="hidden h-8 w-8 shrink-0 items-center sm:flex justify-center rounded-full bg-ds-surface-container-highest text-sm font-semibold text-ds-on-surface-variant">
               {index + 1}
             </span>
             <div className="min-w-0">
-              <div className="flex min-w-0 items-center gap-2">
-                <h3 className="truncate font-headline font-semibold text-ds-on-surface">
+              {/* En el telefono el titulo va entero y la etiqueta abajo: en una
+                  sola linea todas las tareas se leian "Tare...". */}
+              <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
+                <h3 className="line-clamp-3 font-headline font-semibold text-ds-on-surface sm:line-clamp-1">
                   {recurso.titulo}
                 </h3>
                 <EtiquetaTipo tipo={recurso.tipo} />
               </div>
-              <p className="text-xs text-ds-on-surface-variant">
+              <p className="mt-1 text-xs text-ds-on-surface-variant sm:mt-0">
                 {recurso.urls_video.filter(Boolean).length} video(s)
                 {" · "}
                 {recurso.urls_recurso.filter(Boolean).length} documento(s)
@@ -73,7 +75,7 @@ export function RecursoListItem({
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0 sm:gap-2">
             <Button
               variant="ghost"
               size="icon"

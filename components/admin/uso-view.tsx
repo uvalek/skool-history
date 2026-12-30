@@ -88,6 +88,12 @@ export function UsoView({
     return recursos.filter((r) => !vistos.has(r.id));
   }, [resumen, recursos]);
 
+  // Mientras nadie haya abierto un documento o un video, el numero de la lista
+  // son las visitas: una columna de ceros parece que el portal no se usa.
+  const hayMaterial = Boolean(
+    resumen && resumen.documentos_abiertos + resumen.videos_vistos > 0
+  );
+
   // Sin resumen la seccion entera desaparece. No es lo mismo que cero visitas:
   // eso llega como un resumen lleno de ceros y si se muestra. Nulo significa
   // que el dato no se pudo leer, y una seccion vacia sin explicacion haria
@@ -158,6 +164,9 @@ export function UsoView({
           <CardHeader>
             <CardTitle className="font-headline text-base text-ds-on-surface">
               Lo mas abierto
+              <span className="ml-2 text-sm font-normal text-ds-on-surface-variant">
+                {hayMaterial ? "documentos y videos" : "visitas a su pagina"}
+              </span>
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
@@ -173,7 +182,7 @@ export function UsoView({
                       className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-ds-surface-container-high"
                     >
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ds-surface-container-highest text-sm font-semibold text-ds-primary">
-                        {material}
+                        {hayMaterial ? material : n}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-ds-on-surface">
@@ -183,8 +192,8 @@ export function UsoView({
                           {(recurso.unidad_id &&
                             titulosDeUnidad.get(recurso.unidad_id)) ||
                             "Sin unidad"}
-                          {" · "}
-                          {n === 1 ? "1 visita" : `${n} visitas`} a su pagina
+                          {hayMaterial &&
+                            ` · ${n === 1 ? "1 visita" : `${n} visitas`} a su pagina`}
                         </span>
                       </span>
                     </button>
