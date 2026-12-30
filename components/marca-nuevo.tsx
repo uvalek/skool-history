@@ -7,8 +7,6 @@ import { cn } from "@/lib/utils";
 interface MarcaNuevoProps {
   /** Uno para la lista de una unidad; todos los suyos para su tarjeta. */
   recursos: { id: string; created_at: string }[];
-  accent: string;
-  onAccent: string;
   /** Escribe cuantos son: "2 nuevos". */
   contar?: boolean;
   className?: string;
@@ -17,8 +15,6 @@ interface MarcaNuevoProps {
 /** Pildora de "Nuevo". No pinta nada si el alumno ya lo abrio todo. */
 export function MarcaNuevo({
   recursos,
-  accent,
-  onAccent,
   contar = false,
   className,
 }: MarcaNuevoProps) {
@@ -30,10 +26,9 @@ export function MarcaNuevo({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-bold",
+        "p-coral inline-flex shrink-0 items-center rounded-full px-3 py-0.5 text-base font-extrabold",
         className
       )}
-      style={{ backgroundColor: accent, color: onAccent }}
     >
       {contar ? `${n} ${n === 1 ? "nuevo" : "nuevos"}` : "Nuevo"}
     </span>

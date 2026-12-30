@@ -1,8 +1,8 @@
 "use client";
 
 import { ExternalLink, LogOut } from "lucide-react";
-import { Objeto, type NombreObjeto } from "@/components/admin/piezas";
-import { BotonTema } from "@/components/admin/tema-panel";
+import { Objeto, type NombreObjeto } from "@/components/basicos";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { CATEGORIA_INICIAL, type Pantalla } from "@/lib/pantallas";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +43,7 @@ export function MasOpciones({ onSalir }: { onSalir: () => void }) {
         <ExternalLink className="h-5 w-5 shrink-0" aria-hidden />
         Ver mi portal
       </a>
-      <BotonTema className={claseSecundaria} />
+      <ThemeToggle className={claseSecundaria} />
       <button type="button" onClick={onSalir} className={claseSecundaria}>
         <LogOut className="h-5 w-5 shrink-0" aria-hidden />
         Salir

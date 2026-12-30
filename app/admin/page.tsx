@@ -12,13 +12,12 @@ import { Inicio } from "@/components/admin/inicio";
 import { Menu } from "@/components/admin/menu";
 import {
   AvisoFlotante,
-  Boton,
   Confirmar,
   Encabezado,
-  Objeto,
   type Aviso,
   type Pregunta,
 } from "@/components/admin/piezas";
+import { Boton, Objeto } from "@/components/basicos";
 import { Regresar, UnidadVista } from "@/components/admin/unidad-vista";
 import { Unidades } from "@/components/admin/unidades";
 import { CATEGORIAS } from "@/lib/categorias";

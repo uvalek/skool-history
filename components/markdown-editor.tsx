@@ -17,7 +17,7 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
-import { Boton } from "@/components/admin/piezas";
+import { Boton } from "@/components/basicos";
 import { completarEnlace } from "@/lib/enlaces";
 import { cn } from "@/lib/utils";
 

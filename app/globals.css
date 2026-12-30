@@ -115,8 +115,8 @@
   --color-ds-inverse-primary: var(--ds-inverse-primary);
 
   /* Fonts */
-  --font-headline: var(--font-plus-jakarta);
-  --font-body: var(--font-manrope);
+  --font-headline: var(--font-urbanist);
+  --font-body: var(--font-urbanist);
 
   /* Shadows */
   --shadow-editorial: var(--editorial-shadow);
@@ -188,40 +188,13 @@
   --ghost-border-color: rgba(187, 170, 219, 0.15);
   --ghost-border-strong: rgba(187, 170, 219, 0.3);
   --overlay-scrim: rgba(57, 43, 83, 0.2);
-  --card-shadow: 0 2px 12px rgba(57, 43, 83, 0.08),
-    0 4px 24px rgba(93, 72, 206, 0.06);
   --tiptap-placeholder: rgba(102, 88, 131, 0.5);
 
   /* Hero sin categoria */
-  --hero-from: #c2b9ff;
-  --hero-to: #fef7ff;
-  --hero-shadow: 0 4px 24px rgba(93, 72, 206, 0.12),
-    0 1.5px 6px rgba(93, 72, 206, 0.08);
 
   /* Categorias */
-  --cat-secundaria-accent: #059669;
-  --cat-secundaria-on-accent: #ffffff;
-  --cat-secundaria-light: #d1fae5;
-  --cat-secundaria-on-light: #065f46;
-  --cat-secundaria-glow: #6ee7b7;
-  --cat-secundaria-base: #fafffc;
-  --cat-secundaria-wash: rgba(5, 150, 105, 0.3);
 
-  --cat-uatx-accent: #b45309;
-  --cat-uatx-on-accent: #ffffff;
-  --cat-uatx-light: #fef3c7;
-  --cat-uatx-on-light: #78350f;
-  --cat-uatx-glow: #fbbf24;
-  --cat-uatx-base: #fffdfa;
-  --cat-uatx-wash: rgba(180, 83, 9, 0.3);
 
-  --cat-uvhm-accent: #0061ab;
-  --cat-uvhm-on-accent: #ffffff;
-  --cat-uvhm-light: #d3e4ff;
-  --cat-uvhm-on-light: #004075;
-  --cat-uvhm-glow: #7cb8f5;
-  --cat-uvhm-base: #fafcff;
-  --cat-uvhm-wash: rgba(0, 97, 171, 0.3);
 
 
   /* Carpetas de unidad */
@@ -350,36 +323,11 @@
   --ghost-border-color: rgba(201, 190, 221, 0.12);
   --ghost-border-strong: rgba(201, 190, 221, 0.22);
   --overlay-scrim: rgba(0, 0, 0, 0.55);
-  --card-shadow: 0 2px 12px rgba(0, 0, 0, 0.4), 0 4px 24px rgba(0, 0, 0, 0.3);
   --tiptap-placeholder: rgba(201, 190, 221, 0.45);
 
-  --hero-from: #3a2496;
-  --hero-to: #14101b;
-  --hero-shadow: 0 4px 24px rgba(0, 0, 0, 0.45), 0 1.5px 6px rgba(0, 0, 0, 0.3);
 
-  --cat-secundaria-accent: #34d399;
-  --cat-secundaria-on-accent: #00291f;
-  --cat-secundaria-light: #04312a;
-  --cat-secundaria-on-light: #a7f3d0;
-  --cat-secundaria-glow: #0f5e4a;
-  --cat-secundaria-base: #0c1512;
-  --cat-secundaria-wash: rgba(52, 211, 153, 0.2);
 
-  --cat-uatx-accent: #fbbf24;
-  --cat-uatx-on-accent: #35230a;
-  --cat-uatx-light: #3d2a06;
-  --cat-uatx-on-light: #fde68a;
-  --cat-uatx-glow: #7c4a06;
-  --cat-uatx-base: #16120a;
-  --cat-uatx-wash: rgba(251, 191, 36, 0.2);
 
-  --cat-uvhm-accent: #7cb8f5;
-  --cat-uvhm-on-accent: #042540;
-  --cat-uvhm-light: #052f52;
-  --cat-uvhm-on-light: #cfe4ff;
-  --cat-uvhm-glow: #0a4c82;
-  --cat-uvhm-base: #0a1017;
-  --cat-uvhm-wash: rgba(124, 184, 245, 0.2);
 
 
   --folder-purple-bg: #3a2496;
@@ -563,62 +511,7 @@
   .ghost-border {
     border: 1px solid var(--ghost-border-color);
   }
-  .glass-card {
-    background: var(--glass-bg);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-  }
   .shadow-editorial {
     box-shadow: var(--editorial-shadow);
-  }
-  .gradient-hero {
-    background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
-  }
-
-  .unidad-layout {
-    display: flex;
-    flex-direction: column;
-  }
-  @media (min-width: 768px) {
-    .unidad-layout {
-      display: grid;
-      grid-template-columns: 320px 1fr;
-    }
-  }
-  @media (min-width: 1024px) {
-    .unidad-layout {
-      grid-template-columns: 384px 1fr;
-    }
-  }
-}
-
-/* Rotating gradient border animation — Safari compatible */
-.rotating-gradient {
-  position: relative;
-  border-radius: 1rem;
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.rotating-gradient::before {
-  content: "";
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: conic-gradient(
-    transparent 0deg,
-    var(--gradient-color-1, #5d48ce) 90deg,
-    transparent 180deg,
-    var(--gradient-color-2, #c2b9ff) 270deg,
-    transparent 360deg
-  );
-  animation: spin-border 3s linear infinite;
-}
-
-@keyframes spin-border {
-  to {
-    transform: rotate(360deg);
   }
 }

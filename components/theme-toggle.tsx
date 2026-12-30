@@ -6,57 +6,46 @@ import { CLAVE_TEMA, type Tema } from "@/lib/tema";
 import { cn } from "@/lib/utils";
 
 /**
- * Alterna entre claro y oscuro, y recuerda la eleccion.
+ * Cambia entre fondo claro y oscuro, y recuerda la eleccion.
  *
- * El estado arranca en "oscuro" a proposito: es lo que pinta el servidor, asi
- * que el primer render del cliente coincide y React no marca desajuste de
- * hidratacion. Si el usuario tenia guardado claro, el efecto lo corrige en
- * cuanto monta; para entonces el script de <head> ya quito la clase, de modo
- * que lo unico que cambia es el icono, no los colores.
+ * El estado arranca en claro porque es lo que pinta el servidor; si alguien
+ * tenia guardado oscuro, el efecto lo corrige al montar. Para entonces el
+ * script de <head> ya puso los colores, asi que solo cambia el icono.
  */
-export function ThemeToggle({ className }: { className?: string }) {
-  const [tema, setTema] = useState<Tema>("oscuro");
+export function ThemeToggle({
+  className,
+  compacto = false,
+}: {
+  className?: string;
+  /** En el telefono deja solo el icono; el nombre sigue para el lector. */
+  compacto?: boolean;
+}) {
+  const [oscuro, setOscuro] = useState(false);
 
   useEffect(() => {
-    setTema(
-      document.documentElement.classList.contains("dark") ? "oscuro" : "claro"
-    );
+    setOscuro(document.documentElement.classList.contains("dark"));
   }, []);
 
-  function alternar() {
-    const siguiente: Tema = tema === "oscuro" ? "claro" : "oscuro";
-    document.documentElement.classList.toggle("dark", siguiente === "oscuro");
-    try {
-      localStorage.setItem(CLAVE_TEMA, siguiente);
-    } catch {
-      // Sin almacenamiento el tema dura lo que la pestaña. Preferible a no
-      // dejar cambiarlo.
-    }
-    setTema(siguiente);
-  }
-
-  const vaAOscuro = tema === "claro";
-  const etiqueta = vaAOscuro ? "Cambiar a tema oscuro" : "Cambiar a tema claro";
-
+  const Icono = oscuro ? Sun : Moon;
   return (
     <button
       type="button"
-      onClick={alternar}
-      aria-label={etiqueta}
-      title={etiqueta}
-      className={cn(
-        "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
-        "text-ds-on-surface-variant transition-colors",
-        "hover:bg-ds-surface-container-high hover:text-ds-primary",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-primary",
-        className
-      )}
+      className={className}
+      onClick={() => {
+        const siguiente: Tema = oscuro ? "claro" : "oscuro";
+        document.documentElement.classList.toggle("dark", !oscuro);
+        setOscuro(!oscuro);
+        try {
+          localStorage.setItem(CLAVE_TEMA, siguiente);
+        } catch {
+          // Sin almacenamiento, dura lo que la pestaña.
+        }
+      }}
     >
-      {vaAOscuro ? (
-        <Moon className="h-[18px] w-[18px]" />
-      ) : (
-        <Sun className="h-[18px] w-[18px]" />
-      )}
+      <Icono className="h-5 w-5 shrink-0" aria-hidden />
+      <span className={cn(compacto && "max-sm:sr-only")}>
+        {oscuro ? "Fondo claro" : "Fondo oscuro"}
+      </span>
     </button>
   );
 }

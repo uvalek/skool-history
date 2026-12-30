@@ -1,18 +1,7 @@
 import { ChevronRight } from "lucide-react";
-import { Objeto, type NombreObjeto } from "@/components/admin/piezas";
+import { IconoTipo } from "@/components/tipo-material";
 import { tipoRecurso } from "@/lib/tipos-recurso";
-import { cn } from "@/lib/utils";
-import type { Recurso, TipoRecurso } from "@/lib/types/database";
-
-export const ASPECTO_TIPO: Record<
-  TipoRecurso,
-  { objeto: NombreObjeto; color: string }
-> = {
-  teoria: { objeto: "libro", color: "p-cielo" },
-  actividad: { objeto: "tarea", color: "p-verde" },
-  evaluacion: { objeto: "birrete", color: "p-coral" },
-  referencia: { objeto: "pergamino", color: "p-ambar" },
-};
+import type { Recurso } from "@/lib/types/database";
 
 export const plural = (n: number, uno: string, varios: string) =>
   `${n} ${n === 1 ? uno : varios}`;
@@ -43,21 +32,13 @@ export function MaterialFila({
   onClick: () => void;
 }) {
   const tipo = tipoRecurso(recurso.tipo);
-  const { objeto, color } = ASPECTO_TIPO[tipo.id];
   return (
     <button
       type="button"
       onClick={onClick}
       className="p-carta p-toca flex w-full items-center gap-4 !rounded-[22px] p-3 pr-4 text-left"
     >
-      <span
-        className={cn(
-          "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl",
-          color
-        )}
-      >
-        <Objeto nombre={objeto} className="h-10 w-10" />
-      </span>
+      <IconoTipo tipo={recurso.tipo} />
       <span className="min-w-0 flex-1">
         <span className="block font-bold leading-snug [overflow-wrap:anywhere]">
           {recurso.titulo}

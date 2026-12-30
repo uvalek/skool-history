@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Manrope } from "next/font/google";
+import { Urbanist } from "next/font/google";
 import { MATERIA } from "@/lib/materia";
 import { SCRIPT_TEMA } from "@/lib/tema";
 import "./globals.css";
+import "./estilo.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta",
+const urbanist = Urbanist({
+  variable: "--font-urbanist",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -27,19 +22,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // Oscuro es el valor por defecto, asi que la clase viaja ya en el HTML
-    // del servidor. suppressHydrationWarning es necesario porque el script de
-    // abajo puede quitarla antes de que React hidrate, y sin el avisaria de
+    // suppressHydrationWarning es necesario porque el script de abajo puede
+    // poner la clase "dark" antes de que React hidrate, y sin el avisaria de
     // que el DOM no coincide con lo que renderizo.
-    <html
-      lang="es"
-      className={`${plusJakarta.variable} ${manrope.variable} h-full dark`}
-      suppressHydrationWarning
-    >
+    <html lang="es" className={urbanist.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body>
+        <div className="sitio">
+          <div className="p-escena" aria-hidden />
+          {children}
+        </div>
+      </body>
     </html>
   );
 }

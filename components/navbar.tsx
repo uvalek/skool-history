@@ -2,53 +2,52 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen } from "lucide-react";
-import { CATEGORIAS, CATEGORIAS_PUBLICAS } from "@/lib/categorias";
+import { Objeto } from "@/components/basicos";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { CATEGORIAS, CATEGORIAS_PUBLICAS } from "@/lib/categorias";
+import { cn } from "@/lib/utils";
+
+const claseEnlace =
+  "flex min-h-11 items-center gap-2 rounded-2xl px-3 text-base font-bold transition-colors sm:px-4";
 
 export function Navbar() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-50 glass-card border-b ghost-border">
-      {/* Todo se aprieta en el telefono. Al agregar el boton de tema la barra
-          dejo de caber a 375px y la pagina entera se podia arrastrar de lado,
-          que es justo el ancho con el que entra la mayoria de los alumnos. */}
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <BookOpen className="h-5 w-5 text-ds-primary sm:h-6 sm:w-6" />
-          {/* Por debajo de 340px no cabe ni apretando: ahi queda solo el
-              icono, que sigue llevando al inicio. */}
-          <span className="hidden font-headline text-base font-bold tracking-tight text-ds-on-surface min-[340px]:inline sm:text-lg">
+    <header className="sticky top-3 z-40 mx-auto mt-3 w-full max-w-7xl px-3 sm:px-4">
+      <div className="p-vidrio flex items-center justify-between gap-2 rounded-[24px] p-1.5 pl-3">
+        <Link
+          href="/"
+          aria-label="Elizaveta, inicio"
+          className="flex min-h-11 shrink-0 items-center gap-2"
+        >
+          <Objeto nombre="templo" className="h-9 w-9" />
+          {/* En pantallas muy angostas queda solo el templo. */}
+          <span className="hidden text-xl font-extrabold tracking-tight min-[350px]:inline">
             Elizaveta
           </span>
         </Link>
-        <nav className="flex items-center gap-1 sm:gap-2">
+        <nav aria-label="Principal" className="flex items-center gap-1">
           {CATEGORIAS_PUBLICAS.map((id) => {
-            const c = CATEGORIAS[id];
             const activa = pathname?.startsWith(`/${id}`);
             return (
               <Link
                 key={id}
                 href={`/${id}`}
-                className="rounded-full px-2 py-1.5 text-xs font-semibold transition-all sm:px-4 sm:text-sm"
-                style={
-                  activa
-                    ? { backgroundColor: c.accent, color: c.onAccent }
-                    : undefined
-                }
-              >
-                {activa ? (
-                  c.label
-                ) : (
-                  <span className="text-ds-on-surface-variant transition-colors hover:text-ds-primary">
-                    {c.label}
-                  </span>
+                aria-current={activa ? "page" : undefined}
+                className={cn(
+                  claseEnlace,
+                  activa ? "p-lila" : "hover:bg-[var(--p-carta2)]"
                 )}
+              >
+                {CATEGORIAS[id].label}
               </Link>
             );
           })}
-          <ThemeToggle className="ml-0.5 sm:ml-1" />
+          <ThemeToggle
+            compacto
+            className={cn(claseEnlace, "hover:bg-[var(--p-carta2)]")}
+          />
         </nav>
       </div>
     </header>

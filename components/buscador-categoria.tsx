@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { FolderOpen, Search, X } from "lucide-react";
-import { EtiquetaTipo } from "@/components/etiqueta-tipo";
+import { Search, X } from "lucide-react";
+import { Objeto } from "@/components/basicos";
+import { IconoTipo } from "@/components/tipo-material";
 import { coincide, ordenarPorRelevancia, palabrasDe } from "@/lib/buscar";
 import type { Categoria } from "@/lib/types/database";
 
@@ -23,8 +24,6 @@ export interface RecursoBuscable {
 
 interface BuscadorCategoriaProps {
   categoria: Categoria;
-  /** Color de la categoria, para el foco y los enlaces. */
-  accent: string;
   etiqueta: string;
   unidades: UnidadBuscable[];
   recursos: RecursoBuscable[];
@@ -43,7 +42,6 @@ interface BuscadorCategoriaProps {
  */
 export function BuscadorCategoria({
   categoria,
-  accent,
   etiqueta,
   unidades,
   recursos,
@@ -84,72 +82,73 @@ export function BuscadorCategoria({
 
   const total = unidadesHalladas.length + recursosHallados.length;
 
+  const claseFila =
+    "p-carta p-toca flex items-center gap-4 !rounded-[22px] p-3 pr-4";
+
   return (
     <>
-      <div className="mb-8">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ds-on-surface-variant" />
-          <input
-            type="search"
-            value={consulta}
-            onChange={(e) => setConsulta(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && setConsulta("")}
-            placeholder={`Buscar en ${etiqueta}`}
-            aria-label={`Buscar unidades y materiales de ${etiqueta}`}
-            className="w-full rounded-full bg-ds-surface-container-low py-3 pl-11 pr-11 text-sm text-ds-on-surface outline-none ghost-border border placeholder:text-ds-on-surface-variant focus:border-transparent focus:outline-2 focus:outline-offset-2"
-            style={{ outlineColor: accent }}
-          />
-          {consulta && (
-            <button
-              type="button"
-              onClick={() => setConsulta("")}
-              aria-label="Borrar la busqueda"
-              className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ds-on-surface-variant transition-colors hover:text-ds-primary"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+      <div className="relative mb-6">
+        <Search
+          className="pointer-events-none absolute left-5 top-1/2 h-6 w-6 -translate-y-1/2 text-[var(--p-acento-fuerte)]"
+          aria-hidden
+        />
+        <input
+          type="search"
+          value={consulta}
+          onChange={(e) => setConsulta(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && setConsulta("")}
+          placeholder="Buscar una tarea o un tema"
+          aria-label={`Buscar unidades y materiales de ${etiqueta}`}
+          className="p-campo min-h-16 !rounded-[22px] !pl-14 !pr-16"
+        />
+        {consulta && (
+          <button
+            type="button"
+            onClick={() => setConsulta("")}
+            aria-label="Borrar la búsqueda"
+            className="absolute right-2.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-2xl hover:bg-[var(--p-pozo)]"
+          >
+            <X className="h-6 w-6" aria-hidden />
+          </button>
+        )}
       </div>
 
       {/* Mientras no se busca nada, la pagina es la de siempre. */}
       {!buscando ? (
         children
       ) : total === 0 ? (
-        <div className="rounded-xl bg-ds-surface-container-low py-16 text-center">
-          <p className="text-sm text-ds-on-surface-variant">
-            Nada en {etiqueta} coincide con «{consulta.trim()}».
+        <div className="p-vidrio rounded-[30px] px-6 py-14 text-center">
+          <Objeto nombre="ojos" className="mx-auto h-24 w-24" />
+          <p className="mt-4 text-2xl font-extrabold [overflow-wrap:anywhere]">
+            No encontramos “{consulta.trim()}”
+          </p>
+          <p className="mt-1 text-[var(--p-suave)]">
+            Prueba con menos palabras o con el número de la tarea.
           </p>
         </div>
       ) : (
-        <div className="space-y-8">
-          <p className="text-sm text-ds-on-surface-variant">
-            {total} {total === 1 ? "resultado" : "resultados"} para «
-            {consulta.trim()}»
+        <div className="p-vidrio rounded-[30px] p-5 sm:p-6">
+          <p className="text-[var(--p-suave)]" role="status">
+            {total} {total === 1 ? "resultado" : "resultados"}
           </p>
 
           {unidadesHalladas.length > 0 && (
-            <section>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-ds-on-surface-variant">
-                Unidades
-              </h2>
-              <ul className="space-y-1">
+            <section className="mt-4">
+              <h2 className="mb-3 text-2xl font-extrabold">Unidades</h2>
+              <ul className="space-y-3">
                 {unidadesHalladas.map((u) => (
                   <li key={u.id}>
                     <Link
                       href={`/${categoria}/unidad/${u.id}`}
-                      className="flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-ds-surface-container-low"
+                      className={claseFila}
                     >
-                      <FolderOpen
-                        className="h-4 w-4 shrink-0"
-                        style={{ color: accent }}
-                      />
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-ds-on-surface">
+                      <Objeto nombre="carpeta" className="h-14 w-14" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-bold leading-snug">
                           {u.titulo}
                         </span>
                         {u.descripcion && (
-                          <span className="block truncate text-xs text-ds-on-surface-variant">
+                          <span className="line-clamp-2 text-base text-[var(--p-suave)]">
                             {u.descripcion}
                           </span>
                         )}
@@ -162,29 +161,26 @@ export function BuscadorCategoria({
           )}
 
           {recursosHallados.length > 0 && (
-            <section>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-ds-on-surface-variant">
-                Materiales
-              </h2>
-              <ul className="space-y-1">
+            <section className="mt-6">
+              <h2 className="mb-3 text-2xl font-extrabold">Materiales</h2>
+              <ul className="space-y-3">
                 {recursosHallados.map((r) => (
                   <li key={r.id}>
                     {/* El enlace lleva al recurso, no solo a su unidad: sin
-                        ?recurso= el alumno aterrizaria en el primero de la
-                        lista y tendria que buscarlo otra vez a mano. */}
+                        ?recurso= tendria que buscarlo otra vez a mano. */}
                     <Link
                       href={`/${categoria}/unidad/${r.unidadId}?recurso=${r.id}`}
-                      className="flex items-start gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-ds-surface-container-low"
+                      className={claseFila}
                     >
+                      <IconoTipo tipo={r.tipo} />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold text-ds-on-surface">
+                        <span className="block font-bold leading-snug [overflow-wrap:anywhere]">
                           {r.titulo}
                         </span>
-                        <span className="block truncate text-xs text-ds-on-surface-variant">
+                        <span className="block text-base leading-snug text-[var(--p-suave)]">
                           {r.unidadTitulo}
                         </span>
                       </span>
-                      <EtiquetaTipo tipo={r.tipo} className="mt-0.5" />
                     </Link>
                   </li>
                 ))}

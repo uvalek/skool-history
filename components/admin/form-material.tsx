@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { ExternalLink, Plus, X } from "lucide-react";
 import { MarkdownEditor } from "@/components/markdown-editor";
-import { ASPECTO_TIPO } from "@/components/admin/material-fila";
-import { Boton, Objeto, claseBoton } from "@/components/admin/piezas";
+import { ASPECTO_TIPO } from "@/components/tipo-material";
+import { Boton, Objeto, claseBoton } from "@/components/basicos";
 import { CATEGORIAS, CATEGORIAS_ORDEN } from "@/lib/categorias";
 import {
   completarEnlace,

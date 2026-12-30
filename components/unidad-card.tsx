@@ -1,18 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, FileText } from "lucide-react";
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { UnidadBanner } from "@/components/unidad-banner";
-import { UltimaActualizacion } from "@/components/ultima-actualizacion";
+import { ArrowRight } from "lucide-react";
 import { MarcaNuevo } from "@/components/marca-nuevo";
+import { Portada } from "@/components/portada";
 import { ProgresoUnidad } from "@/components/progreso-unidad";
-import { CATEGORIAS } from "@/lib/categorias";
+import { UltimaActualizacion } from "@/components/ultima-actualizacion";
 import type { Unidad } from "@/lib/types/database";
 
 interface UnidadCardProps {
@@ -42,70 +33,42 @@ export function UnidadCard({
       `${referencias} ${referencias === 1 ? "referencia" : "referencias"}`,
   ]
     .filter(Boolean)
-    .join(" · ");
-  const { accent: color, onAccent } = CATEGORIAS[unidad.categoria];
+    .join(" y ");
 
   return (
     <Link
       href={`/${unidad.categoria}/unidad/${unidad.id}`}
-      className="group block h-full"
+      className="p-vidrio relative flex h-full flex-col overflow-hidden rounded-[28px] transition-transform hover:-translate-y-1 active:scale-[0.99]"
     >
-      <Card
-        className="h-full min-w-0 gap-0 overflow-hidden p-0 ring-0 bg-ds-surface-container-lowest transition-all hover:-translate-y-1"
-        style={{ boxShadow: "var(--card-shadow)" }}
-      >
-        <UnidadBanner
-          imagenUrl={unidad.imagen_url}
-          color={unidad.color}
-          className="h-40"
+      <Portada unidad={unidad} className="h-36 w-full" />
+      <MarcaNuevo
+        recursos={recursos}
+        contar
+        className="absolute right-4 top-4"
+      />
+      <div className="flex flex-1 flex-col p-5">
+        <h3 className="text-xl font-extrabold [overflow-wrap:anywhere]">
+          {unidad.titulo}
+        </h3>
+        {unidad.descripcion && (
+          <p className="mt-1 line-clamp-2 text-base text-[var(--p-suave)]">
+            {unidad.descripcion}
+          </p>
+        )}
+        <p className="mt-2 font-semibold">{cuenta}</p>
+        <UltimaActualizacion
+          creado={unidad.created_at}
+          actualizado={unidad.updated_at}
+          genero="f"
         />
-
-        <CardHeader className="pt-5">
-          <CardTitle className="font-headline text-lg font-bold leading-tight text-ds-on-surface">
-            {unidad.titulo}
-          </CardTitle>
-          {unidad.descripcion && (
-            <CardDescription className="line-clamp-2 text-sm text-ds-on-surface-variant">
-              {unidad.descripcion}
-            </CardDescription>
-          )}
-          {/* Separada de la descripcion: sin el margen se lee como una tercera
-              linea del texto en vez de como una nota al pie. */}
-          <UltimaActualizacion
-            creado={unidad.created_at}
-            actualizado={unidad.updated_at}
-            genero="f"
-            className="mt-1.5 block"
-          />
-        </CardHeader>
-
-        {/* Sin borde ni fondo propios: el sistema de diseno separa por tono,
-            no por lineas. */}
-        <div className="mt-auto px-4 pt-4">
-          <ProgresoUnidad recursoIds={recursoIds} accent={color} />
-        </div>
-
-        <CardFooter className="flex-wrap items-center justify-between gap-3 border-0 bg-transparent px-4 pb-5 pt-2">
-          <Badge variant="outline">
-            <FileText className="h-3.5 w-3.5" />
-            {cuenta}
-          </Badge>
-          <MarcaNuevo
-            recursos={recursos}
-            accent={color}
-            onAccent={onAccent}
-            contar
-            className="mr-auto"
-          />
-          <span
-            className="inline-flex items-center gap-1 text-sm font-semibold transition-transform group-hover:translate-x-0.5"
-            style={{ color }}
-          >
-            Ver unidad
-            <ArrowRight className="h-4 w-4" />
+        <div className="mt-auto pt-3">
+          <ProgresoUnidad recursoIds={recursoIds} />
+          <span className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--p-acento)] px-5 font-bold text-white">
+            Abrir unidad
+            <ArrowRight className="h-5 w-5" aria-hidden />
           </span>
-        </CardFooter>
-      </Card>
+        </div>
+      </div>
     </Link>
   );
 }

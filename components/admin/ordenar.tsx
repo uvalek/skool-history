@@ -19,7 +19,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
-import { Boton } from "@/components/admin/piezas";
+import { Boton } from "@/components/basicos";
 
 interface Item {
   id: string;

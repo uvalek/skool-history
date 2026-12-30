@@ -1,34 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Clapperboard, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Objeto, claseBoton } from "@/components/basicos";
+import { idDeYouTube } from "@/lib/enlaces";
 import { alReproducir } from "@/lib/youtube";
+import { cn } from "@/lib/utils";
 
 interface VideoCarouselProps {
   videos: string[];
   titulo: string;
-  theme: {
-    accent: string;
-    accentText: string;
-    accentLight: string;
-    accentLightText: string;
-    linkColor: string;
-  };
   /** Se le dio play a alguno. */
   onReproducir?: () => void;
-}
-
-function extractYouTubeId(url: string): string | null {
-  const match = url.match(
-    /(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
-  );
-  return match ? match[1] : null;
 }
 
 export function VideoCarousel({
   videos,
   titulo,
-  theme,
   onReproducir,
 }: VideoCarouselProps) {
   const [index, setIndex] = useState(0);
@@ -48,7 +36,7 @@ export function VideoCarousel({
 
   const total = videos.length;
   const actual = videos[index];
-  const videoId = extractYouTubeId(actual);
+  const videoId = idDeYouTube(actual);
 
   // Circular: con pocos videos es mas comodo que toparse con un extremo.
   const ir = (delta: number) => setIndex((i) => (i + delta + total) % total);
@@ -75,25 +63,20 @@ export function VideoCarousel({
       {/* Aviso sobre el reproductor: si va debajo, muchos alumnos ni se
           enteran de que hay mas de un video. */}
       {total > 1 && (
-        <div
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-2.5"
-          style={{
-            backgroundColor: theme.accentLight,
-            color: theme.accentLightText,
-          }}
-        >
-          <span className="flex items-center gap-2 font-headline text-base font-bold">
-            <Clapperboard className="h-5 w-5 shrink-0" />
-            Video {index + 1} de {total}
-          </span>
-          <span className="text-sm opacity-80">
-            Hay {total} videos — usa las flechas para verlos
-            todos.
+        <div className="p-coral flex items-center gap-3 rounded-[22px] px-4 py-3">
+          <Objeto nombre="claqueta" className="h-12 w-12" />
+          <span>
+            <span className="block text-xl font-extrabold leading-tight">
+              Video {index + 1} de {total}
+            </span>
+            <span className="block text-base font-semibold">
+              Pasa al siguiente con las flechas o con los números.
+            </span>
           </span>
         </div>
       )}
 
-      <div className="group relative aspect-video w-full overflow-hidden rounded-xl shadow-editorial">
+      <div className="relative aspect-video w-full overflow-hidden rounded-[24px] bg-[var(--p-pozo)] shadow-[var(--p-sombra)]">
         {videoId ? (
           // La clave fuerza recargar el iframe al cambiar de video, para que
           // el anterior deje de reproducirse.
@@ -108,20 +91,17 @@ export function VideoCarousel({
             className="absolute inset-0 h-full w-full"
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-ds-surface-container-highest">
-            <div className="text-center">
-              <Play className="mx-auto mb-2 h-12 w-12 text-ds-on-surface-variant" />
-              <a
-                href={actual}
-                onClick={() => onReproducir?.()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:underline"
-                style={{ color: theme.linkColor }}
-              >
-                Ver video en nueva pestaña
-              </a>
-            </div>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+            <Objeto nombre="claqueta" className="h-20 w-20" />
+            <a
+              href={actual}
+              onClick={() => onReproducir?.()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={claseBoton("principal")}
+            >
+              Ver el video
+            </a>
           </div>
         )}
 
@@ -130,38 +110,38 @@ export function VideoCarousel({
             <button
               onClick={() => ir(-1)}
               aria-label="Video anterior"
-              className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full shadow-editorial backdrop-blur-sm transition-opacity hover:opacity-100 focus-visible:opacity-100 md:opacity-80"
-              style={{ backgroundColor: theme.accent, color: theme.accentText }}
+              className="absolute left-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--p-acento)] text-white shadow-lg"
             >
-              <ChevronLeft className="h-5 w-5" />
+              <ChevronLeft className="h-7 w-7" aria-hidden />
             </button>
             <button
               onClick={() => ir(1)}
               aria-label="Video siguiente"
-              className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full shadow-editorial backdrop-blur-sm transition-opacity hover:opacity-100 focus-visible:opacity-100 md:opacity-80"
-              style={{ backgroundColor: theme.accent, color: theme.accentText }}
+              className="absolute right-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--p-acento)] text-white shadow-lg"
             >
-              <ChevronRight className="h-5 w-5" />
+              <ChevronRight className="h-7 w-7" aria-hidden />
             </button>
           </>
         )}
       </div>
 
       {total > 1 && (
-        <div className="flex items-center justify-center gap-1.5">
+        <div className="flex flex-wrap justify-center gap-2">
           {videos.map((_, i) => (
             <button
               key={i}
               onClick={() => setIndex(i)}
               aria-label={`Ir al video ${i + 1}`}
               aria-current={i === index}
-              className="h-2 rounded-full transition-all"
-              style={
+              className={cn(
+                "h-11 min-w-11 rounded-2xl px-3 font-bold",
                 i === index
-                  ? { width: "1.5rem", backgroundColor: theme.accent }
-                  : { width: "0.5rem", backgroundColor: "var(--ds-outline-variant)" }
-              }
-            />
+                  ? "bg-[var(--p-acento)] text-white"
+                  : "bg-[var(--p-pozo)]"
+              )}
+            >
+              {i + 1}
+            </button>
           ))}
         </div>
       )}

@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { ArrowUpDown, LayoutGrid, List, Pencil, Plus } from "lucide-react";
 import { plural } from "@/components/admin/material-fila";
 import { Ordenar } from "@/components/admin/ordenar";
-import { Boton, Encabezado, Objeto } from "@/components/admin/piezas";
+import { Encabezado } from "@/components/admin/piezas";
+import { Boton, Objeto } from "@/components/basicos";
 import { CATEGORIAS, CATEGORIAS_ORDEN } from "@/lib/categorias";
 import { tiempoRelativo } from "@/lib/fechas";
-import { getFolderColor } from "@/lib/folder-colors";
+import { Portada } from "@/components/portada";
 import type { Pantalla } from "@/lib/pantallas";
 import { cn } from "@/lib/utils";
 import type { Categoria, Recurso, Unidad } from "@/lib/types/database";
@@ -30,35 +31,6 @@ function resumenDe(recursos: Recurso[]): string {
   ]
     .filter(Boolean)
     .join(" y ");
-}
-
-export function Portada({
-  unidad,
-  className,
-}: {
-  unidad: Pick<Unidad, "imagen_url" | "color">;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden",
-        className
-      )}
-      style={{ background: getFolderColor(unidad.color).bgHex }}
-    >
-      {unidad.imagen_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={unidad.imagen_url}
-          alt=""
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <Objeto nombre="carpeta" className="h-[70%] w-[70%]" />
-      )}
-    </div>
-  );
 }
 
 export function Unidades({

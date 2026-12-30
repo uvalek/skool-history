@@ -1,61 +1,40 @@
 import Link from "next/link";
-import { GraduationCap, School } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { Objeto } from "@/components/basicos";
 import { CATEGORIAS, CATEGORIAS_PUBLICAS } from "@/lib/categorias";
-import type { Categoria } from "@/lib/types/database";
-
-const iconos: Record<Categoria, typeof School> = {
-  secundaria: School,
-  uatx: GraduationCap,
-  uvhm: GraduationCap,
-};
+import { cn } from "@/lib/utils";
 
 export function GateSelector() {
-  // Con una sola categoria encendida, la rejilla de tres columnas dejaria una
-  // tarjeta enorme y dos huecos. Entonces se centra y se le pone un ancho de
-  // tarjeta normal; con dos o mas vuelve sola a la rejilla de siempre.
-  const sola = CATEGORIAS_PUBLICAS.length === 1;
-
   return (
     <div
-      className={
-        sola
-          ? "mx-auto max-w-sm"
-          : "grid gap-8 md:grid-cols-2 lg:grid-cols-3"
-      }
+      className={cn(
+        "grid gap-4",
+        CATEGORIAS_PUBLICAS.length > 1 && "md:grid-cols-2 lg:grid-cols-3"
+      )}
     >
       {CATEGORIAS_PUBLICAS.map((id) => {
         const c = CATEGORIAS[id];
-        const Icon = iconos[id];
-
         return (
-          <Link key={id} href={`/${id}`} className="block">
-            <div
-              className="rotating-gradient h-full transition-all hover:-translate-y-1"
-              style={
-                {
-                  "--gradient-color-1": c.accent,
-                  "--gradient-color-2": c.glow,
-                  boxShadow: `0 2px 16px ${c.wash}, 0 4px 32px ${c.wash}`,
-                } as React.CSSProperties
-              }
-            >
-              <div className="relative z-[1] m-[3px] flex h-full flex-col items-center gap-6 rounded-[calc(1rem-3px)] bg-ds-surface-container-lowest p-10">
-                <div
-                  className="flex h-20 w-20 items-center justify-center rounded-full"
-                  style={{ backgroundColor: c.light }}
-                >
-                  <Icon className="h-10 w-10" style={{ color: c.accent }} />
-                </div>
-                <div className="text-center">
-                  <h2 className="font-headline text-2xl font-bold text-ds-on-surface">
-                    {c.label}
-                  </h2>
-                  <p className="mt-2 text-ds-on-surface-variant">
-                    {c.descripcion}
-                  </p>
-                </div>
-              </div>
-            </div>
+          <Link
+            key={id}
+            href={`/${id}`}
+            className={cn(
+              "relative flex min-h-72 flex-col justify-end overflow-hidden rounded-[30px] p-6 transition-transform hover:-translate-y-0.5 active:scale-[0.99] sm:p-8",
+              c.color
+            )}
+          >
+            <Objeto
+              nombre="birrete"
+              className="absolute right-4 top-4 h-28 w-28 sm:right-6 sm:h-36 sm:w-36"
+            />
+            <h2 className="text-4xl font-extrabold">{c.label}</h2>
+            <p className="mt-1 max-w-md text-lg font-semibold leading-snug">
+              {c.descripcion}
+            </p>
+            <span className="mt-5 inline-flex min-h-14 items-center gap-2 self-start rounded-2xl bg-[#33230a] px-6 text-lg font-bold text-white">
+              Entrar
+              <ArrowRight className="h-5 w-5" aria-hidden />
+            </span>
           </Link>
         );
       })}

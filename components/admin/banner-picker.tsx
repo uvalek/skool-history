@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import { ImagePlus, Link2, X } from "lucide-react";
-import { Boton } from "@/components/admin/piezas";
-import { Portada } from "@/components/admin/unidades";
+import { Boton } from "@/components/basicos";
+import { Portada } from "@/components/portada";
 import { createClient } from "@/lib/supabase/client";
 import type { UnidadColor } from "@/lib/types/database";
 

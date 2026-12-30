@@ -10,22 +10,18 @@ import {
 } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  FileText,
-  List,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, List } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { VideoCarousel } from "@/components/video-carousel";
 import { UltimaActualizacion } from "@/components/ultima-actualizacion";
-import { EtiquetaTipo } from "@/components/etiqueta-tipo";
+import { Abierto } from "@/components/abierto";
+import { Objeto, claseBoton } from "@/components/basicos";
 import { MarcaNuevo } from "@/components/marca-nuevo";
+import { Portada } from "@/components/portada";
+import { EtiquetaTipo, IconoTipo } from "@/components/tipo-material";
 import { guardarUltimo, marcarAbierto } from "@/lib/progreso";
 import { registrarVista } from "@/lib/vistas";
 import { useUltimo, useVistos } from "@/lib/usar-progreso";
-import { CATEGORIAS } from "@/lib/categorias";
 import { cn } from "@/lib/utils";
 import {
   TIPOS_RECURSO,
@@ -114,7 +110,7 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
 
   // En el telefono la lista y el recurso son pantallas distintas: cada recurso
   // empieza arriba, y al volver la lista esta donde se dejo. En pantalla ancha
-  // la lista sigue a la vista y solo se sube si el contenido quedo escondido.
+  // solo se sube si el contenido quedo escondido.
   useLayoutEffect(() => {
     if (abiertoAntes.current === abiertoId) return;
     abiertoAntes.current = abiertoId;
@@ -163,17 +159,6 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
     selectedRecurso && selectedIndex < ordenados.length - 1
       ? ordenados[selectedIndex + 1]
       : null;
-  const c = CATEGORIAS[unidad.categoria];
-  // Forma que espera VideoCarousel y el resto de la vista.
-  const theme = {
-    accent: c.accent,
-    accentText: c.onAccent,
-    accentLight: c.light,
-    accentLightText: c.onLight,
-    linkColor: c.accent,
-    downloadBg: c.light,
-    downloadText: c.onLight,
-  };
 
   // Las URLs pueden traer huecos vacios de los formularios del panel.
   const videos = selectedRecurso?.urls_video.filter(Boolean) ?? [];
@@ -183,426 +168,346 @@ export function UnidadDetail({ unidad, recursos }: UnidadDetailProps) {
   const paraRetomar = ordenados.find((r) => r.id === ultimo) ?? null;
   const sugerido = paraRetomar ?? ordenados[0] ?? null;
 
-  return (
-    <div className="flex min-h-[calc(100vh-64px)] flex-col">
-      {/* Breadcrumb */}
-      <div className="border-b ghost-border bg-ds-surface-container-low px-6 py-3">
-        <div className="mx-auto flex max-w-7xl items-center gap-2 text-sm">
-          {/* En el telefono, dentro de un recurso, "atras" es la lista. */}
-          {selectedRecurso && (
-            <Link
-              href={base}
-              onClick={volverALista}
-              className="flex min-h-8 min-w-0 items-center gap-1.5 font-semibold md:hidden"
-              style={{ color: theme.linkColor }}
+  const seguirCon = siguiente
+    ? {
+        href: enlace(siguiente),
+        prefetch: false,
+        onClick: (e: React.MouseEvent) => abrir(e, siguiente),
+      }
+    : { href: `/${unidad.categoria}` };
+
+  const lista = (
+    <>
+      <h2 className="text-2xl font-extrabold">Material</h2>
+      {/* Con un solo tipo no hay nada que filtrar. */}
+      {tipos.length > 1 && (
+        <div
+          className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]"
+          role="group"
+          aria-label="Filtrar por tipo de material"
+        >
+          {[null, ...tipos].map((t) => (
+            <button
+              key={t ?? "todo"}
+              type="button"
+              onClick={() => setFiltro(t)}
+              aria-pressed={filtro === t}
+              className={cn(
+                "min-h-11 shrink-0 rounded-2xl px-4 text-base font-bold",
+                filtro === t
+                  ? "bg-[var(--p-acento)] text-white"
+                  : "bg-[var(--p-pozo)]"
+              )}
             >
-              <ArrowLeft className="h-4 w-4 shrink-0" />
-              <span className="truncate">{unidad.titulo}</span>
-            </Link>
-          )}
-          <span
-            className={cn(
-              "min-w-0 items-center gap-2",
-              selectedRecurso ? "hidden md:flex" : "flex"
-            )}
-          >
-            <Link
-              href={`/${unidad.categoria}`}
-              className="flex min-h-8 shrink-0 items-center gap-1 hover:underline"
-              style={{ color: theme.linkColor }}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              {c.label}
-            </Link>
-            <span className="text-ds-on-surface-variant">/</span>
-            <span className="truncate font-medium text-ds-on-surface">
-              {unidad.titulo}
-            </span>
-          </span>
+              {t ? TIPOS_RECURSO[t].plural : "Todo"}
+            </button>
+          ))}
         </div>
-      </div>
+      )}
 
-      {/* Layout principal */}
-      <div className="unidad-layout mx-auto w-full max-w-7xl flex-1">
-        {/* Lista de recursos: columna en pantalla ancha, pantalla propia en el
-            telefono. Antes iba apilada sobre el contenido, y con once recursos
-            tocar uno no cambiaba nada a la vista: quedaba debajo del borde. */}
-        <aside
-          className={cn(
-            "flex-1 overflow-y-auto bg-ds-surface-container-low ghost-border md:block md:border-r",
-            selectedRecurso && "hidden"
-          )}
-        >
-          <div className="p-4">
-            <h2 className="font-headline text-sm font-semibold text-ds-on-surface-variant uppercase tracking-wider">
-              Contenido de la unidad
-            </h2>
-            <UltimaActualizacion
-              creado={unidad.created_at}
-              actualizado={unidad.updated_at}
-              genero="f"
-              className="mb-3 mt-1 block"
-            />
-            {/* Con un solo tipo no hay nada que filtrar. */}
-            {tipos.length > 1 && (
-              <div
-                className="-mx-4 mb-2 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
-                role="group"
-                aria-label="Filtrar por tipo de material"
+      {ordenados.length === 0 && (
+        <p className="py-8 text-center text-[var(--p-suave)]">
+          Esta unidad todavía no tiene material.
+        </p>
+      )}
+
+      <div
+        className={cn(
+          "mt-4 grid gap-3",
+          // Sin nada abierto la lista ocupa toda la pagina.
+          !selectedRecurso && "lg:grid-cols-2"
+        )}
+      >
+        {enLista.map((recurso, i) => {
+          const tipo = tipoRecurso(recurso.tipo);
+          const elegido = recurso.id === abiertoId;
+          const empiezanReferencias =
+            !filtro &&
+            i > 0 &&
+            tipo.id === "referencia" &&
+            tipoRecurso(enLista[i - 1].tipo).id !== "referencia";
+
+          return (
+            <Fragment key={recurso.id}>
+              {empiezanReferencias && (
+                <h3 className="col-span-full pt-4 text-2xl font-extrabold">
+                  Referencias
+                </h3>
+              )}
+              <Link
+                href={enlace(recurso)}
+                prefetch={false}
+                onClick={(e) => abrir(e, recurso)}
+                aria-current={elegido ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-3 rounded-[22px] p-2.5 pr-3.5",
+                  elegido ? "p-lila" : "p-carta p-toca !rounded-[22px]"
+                )}
               >
-                {[null, ...tipos].map((t) => {
-                  const activo = filtro === t;
-                  return (
-                    <button
-                      key={t ?? "todo"}
-                      type="button"
-                      onClick={() => setFiltro(t)}
-                      aria-pressed={activo}
-                      className={cn(
-                        "min-h-10 shrink-0 rounded-full px-3 text-[13px] font-semibold transition-colors",
-                        !activo &&
-                          "bg-ds-surface-container-highest text-ds-on-surface-variant"
-                      )}
-                      style={
-                        activo
-                          ? {
-                              backgroundColor: theme.accentLight,
-                              color: theme.accentLightText,
-                            }
-                          : undefined
-                      }
-                    >
-                      {t ? TIPOS_RECURSO[t].plural : "Todo"}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {ordenados.length === 0 && (
-              <p className="py-8 text-center text-sm text-ds-on-surface-variant">
-                Esta unidad todavía no tiene material.
-              </p>
-            )}
-
-            <div className="space-y-1">
-              {enLista.map((recurso, i) => {
-                const tipo = tipoRecurso(recurso.tipo);
-                const Icono = tipo.icono;
-                const elegido = recurso.id === abiertoId;
-                const empiezanReferencias =
-                  !filtro &&
-                  i > 0 &&
-                  tipo.id === "referencia" &&
-                  tipoRecurso(enLista[i - 1].tipo).id !== "referencia";
-
-                return (
-                  <Fragment key={recurso.id}>
-                    {empiezanReferencias && (
-                      <h3 className="px-3 pb-1 pt-5 font-headline text-sm font-semibold text-ds-on-surface-variant">
-                        Referencias
-                      </h3>
+                <IconoTipo
+                  tipo={recurso.tipo}
+                  className={cn(selectedRecurso && "h-12 w-12")}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-3 font-bold leading-snug [overflow-wrap:anywhere]">
+                    {recurso.titulo}
+                  </span>
+                  <span
+                    className={cn(
+                      "block text-base",
+                      !elegido && "text-[var(--p-suave)]"
                     )}
-                    <Link
-                      href={enlace(recurso)}
-                      prefetch={false}
-                      onClick={(e) => abrir(e, recurso)}
-                      aria-current={elegido ? "page" : undefined}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all"
-                      style={
-                        elegido
-                          ? {
-                              backgroundColor: theme.accentLight,
-                              color: theme.accentLightText,
-                            }
-                          : undefined
-                      }
-                    >
-                      <span
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-                        style={
-                          elegido
-                            ? {
-                                backgroundColor: theme.accent,
-                                color: theme.accentText,
-                              }
-                            : {
-                                backgroundColor:
-                                  "var(--ds-surface-container-highest)",
-                                color: "var(--ds-on-surface-variant)",
-                              }
-                        }
-                      >
-                        <Icono className="h-4 w-4" aria-hidden />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 text-sm font-medium">
-                          {recurso.titulo}
-                        </span>
-                        <span className="block text-xs opacity-75">
-                          {tipo.label}
-                          {recurso.id === ultimo &&
-                            !elegido &&
-                            " · Aquí te quedaste"}
-                        </span>
-                      </span>
-                      <MarcaNuevo
-                        recursos={[recurso]}
-                        accent={theme.accent}
-                        onAccent={theme.accentText}
-                      />
-                      {vistos[recurso.id] && (
-                        <Check
-                          className="h-4 w-4 shrink-0"
-                          strokeWidth={3}
-                          style={elegido ? undefined : { color: theme.accent }}
-                          aria-label="Abierto"
-                        />
-                      )}
-                    </Link>
-                  </Fragment>
-                );
-              })}
-            </div>
-          </div>
-        </aside>
+                  >
+                    {tipo.label}
+                    {recurso.id === ultimo && !elegido && ". Aquí te quedaste"}
+                  </span>
+                </span>
+                <MarcaNuevo recursos={[recurso]} />
+                {vistos[recurso.id] && <Abierto />}
+              </Link>
+            </Fragment>
+          );
+        })}
+      </div>
+    </>
+  );
 
-        {/* Contenido principal - Video/Links */}
-        <main
-          ref={contenidoRef}
-          className={cn(
-            // Abajo cabe la barra fija del telefono.
-            "min-w-0 p-6 pb-28 md:block md:p-8",
-            !selectedRecurso && "hidden"
-          )}
-        >
-          {selectedRecurso ? (
-            <div className="space-y-6">
-              <div>
-                <EtiquetaTipo
-                  tipo={selectedRecurso.tipo}
-                  className="mb-2"
-                />
-                <h1 className="font-headline text-2xl font-bold text-ds-on-surface">
-                  {selectedRecurso.titulo}
-                </h1>
-                <UltimaActualizacion
-                  creado={selectedRecurso.created_at}
-                  actualizado={selectedRecurso.updated_at}
-                  className="mt-1 block"
-                />
-              </div>
+  return (
+    <div className="mx-auto w-full max-w-7xl flex-1 px-3 pb-12 pt-4 sm:px-4">
+      {/* En el telefono, dentro de un material, regresar es ir a la lista. En
+          pantalla ancha la lista ya esta a un lado. */}
+      <Link
+        href={selectedRecurso ? base : `/${unidad.categoria}`}
+        onClick={selectedRecurso ? volverALista : undefined}
+        className={claseBoton("suave", "mb-4 min-h-12 max-w-full px-5")}
+      >
+        <ArrowLeft className="h-5 w-5 shrink-0" aria-hidden />
+        <span className="truncate">
+          {selectedRecurso ? unidad.titulo : "Todas las unidades"}
+        </span>
+      </Link>
 
-              {/* Videos: uno embebido, con carrusel si hay varios */}
-              <VideoCarousel
-                key={selectedRecurso.id}
-                videos={videos}
-                titulo={selectedRecurso.titulo}
-                theme={theme}
-                onReproducir={() => registrarMaterial("video")}
+      {!selectedRecurso ? (
+        <div className="p-entra">
+          <header className="p-vidrio mb-4 grid grid-cols-[6rem_1fr] items-start gap-x-4 rounded-[30px] p-5 sm:grid-cols-[12rem_1fr] sm:items-center sm:gap-x-6 sm:p-6">
+            <Portada
+              unidad={unidad}
+              className="h-24 w-full rounded-[22px] sm:row-span-2 sm:h-40"
+            />
+            <div className="min-w-0">
+              <h1 className="text-2xl font-extrabold [overflow-wrap:anywhere] sm:text-4xl">
+                {unidad.titulo}
+              </h1>
+              {unidad.descripcion && (
+                <p className="mt-1">{unidad.descripcion}</p>
+              )}
+              <UltimaActualizacion
+                creado={unidad.created_at}
+                actualizado={unidad.updated_at}
+                genero="f"
+                className="mt-1 block"
               />
+            </div>
+            {sugerido && (
+              <Link
+                href={enlace(sugerido)}
+                prefetch={false}
+                onClick={(e) => abrir(e, sugerido)}
+                className={claseBoton(
+                  "principal",
+                  "mt-4 max-w-full justify-self-start max-sm:col-span-2 max-sm:w-full"
+                )}
+              >
+                <span className="truncate">
+                  {paraRetomar ? "Continuar: " : "Empezar: "}
+                  {sugerido.titulo}
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0" aria-hidden />
+              </Link>
+            )}
+          </header>
+          <section className="p-vidrio rounded-[30px] p-5 sm:p-6">
+            {lista}
+          </section>
+        </div>
+      ) : (
+        <div className="grid items-start gap-4 md:grid-cols-[20rem_1fr] lg:grid-cols-[25rem_1fr]">
+          {/* Se queda a la vista con su propio deslizamiento: con veinte
+              materiales, cambiar de uno a otro obligaba a subir. */}
+          <aside className="p-vidrio sticky top-24 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[30px] p-5 md:block">
+            {lista}
+          </aside>
 
-              {/* Documentos, justo debajo de los videos. Dice "abrir" y no
-                  "descargar" porque eso hace: lleva al visor de Drive. */}
-              {archivos.length > 0 && (
-                <div>
-                  <h3 className="mb-2 text-sm font-semibold text-ds-on-surface-variant">
-                    {archivos.length > 1 ? "Documentos" : "Documento"}
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {archivos.map((url, i) => (
+          <main
+            ref={contenidoRef}
+            key={selectedRecurso.id}
+            // Abajo cabe la barra fija del telefono.
+            className="p-entra min-w-0 space-y-4 max-md:pb-24"
+          >
+            <header className="p-vidrio rounded-[30px] p-5 sm:p-6">
+              <EtiquetaTipo tipo={selectedRecurso.tipo} />
+              <h1 className="mt-3 text-3xl font-extrabold [overflow-wrap:anywhere] sm:text-4xl">
+                {selectedRecurso.titulo}
+              </h1>
+              <UltimaActualizacion
+                creado={selectedRecurso.created_at}
+                actualizado={selectedRecurso.updated_at}
+                className="mt-1 block"
+              />
+            </header>
+
+            <VideoCarousel
+              videos={videos}
+              titulo={selectedRecurso.titulo}
+              onReproducir={() => registrarMaterial("video")}
+            />
+
+            {/* Es lo que hay que abrir, asi que es lo mas grande. Dice "abrir"
+                y no "descargar" porque eso hace: lleva al visor de Drive. */}
+            {archivos.length > 0 && (
+              <div
+                className={cn("grid gap-4", archivos.length > 1 && "grid-cols-2")}
+              >
+                {archivos.map((url, i) => (
+                  <a
+                    key={i}
+                    href={url}
+                    onClick={() => registrarMaterial("documento")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(
+                      "p-cielo flex items-center gap-3 rounded-[26px] p-4 transition-transform hover:-translate-y-0.5 active:scale-[0.985] sm:gap-4 sm:pr-5",
+                      archivos.length > 1 && "max-sm:flex-col max-sm:items-start"
+                    )}
+                  >
+                    <Objeto
+                      nombre="documento"
+                      className={
+                        archivos.length > 1
+                          ? "h-12 w-12 sm:h-16 sm:w-16"
+                          : "h-20 w-20"
+                      }
+                    />
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 font-extrabold leading-tight sm:text-2xl",
+                        archivos.length > 1 ? "text-lg" : "text-xl"
+                      )}
+                    >
+                      {archivos.length > 1
+                        ? `Documento ${i + 1}`
+                        : "Abrir documento"}
+                    </span>
+                    <ExternalLink
+                      className={cn(
+                        "h-6 w-6 shrink-0",
+                        archivos.length > 1 && "max-sm:hidden"
+                      )}
+                      aria-hidden
+                    />
+                  </a>
+                ))}
+              </div>
+            )}
+
+            {selectedRecurso.descripcion && (
+              <div className="p-vidrio prose-ds rounded-[30px] p-5 sm:p-6">
+                <ReactMarkdown
+                  components={{
+                    // La profesora tambien pega enlaces de Drive dentro del
+                    // texto, y abrirlos cuenta igual que el boton.
+                    a: ({ href, children }) => (
                       <a
-                        key={i}
-                        href={url}
-                        onClick={() => registrarMaterial("documento")}
+                        href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors"
-                        style={{
-                          backgroundColor: theme.downloadBg,
-                          color: theme.downloadText,
-                        }}
+                        onClick={() => registrarMaterial("documento")}
                       >
-                        <FileText className="mr-2 h-4 w-4" />
-                        {archivos.length > 1
-                          ? `Documento ${i + 1}`
-                          : "Abrir documento"}
+                        {children}
                       </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Descripción */}
-              {selectedRecurso.descripcion && (
-                <div className="rounded-xl bg-ds-surface-container-low p-5 prose-ds text-sm">
-                  <ReactMarkdown
-                    components={{
-                      // La profesora tambien pega enlaces de Drive dentro del
-                      // texto, y abrirlos cuenta igual que el boton.
-                      a: ({ href, children }) => (
-                        <a
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => registrarMaterial("documento")}
-                        >
-                          {children}
-                        </a>
-                      ),
-                    }}
-                  >
-                    {selectedRecurso.descripcion}
-                  </ReactMarkdown>
-                </div>
-              )}
-
-              {/* Paso al siguiente recurso en pantalla ancha; el telefono
-                  tiene su barra fija. Se muestra el titulo del destino y no
-                  solo una flecha, porque saber que viene despues es parte de
-                  decidir si seguir ahora o dejarlo aqui. */}
-              <nav className="hidden items-stretch justify-between gap-3 pt-6 md:flex">
-                {anterior ? (
-                  <Link
-                    href={enlace(anterior)}
-                    prefetch={false}
-                    onClick={(e) => abrir(e, anterior)}
-                    className="group flex min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:bg-ds-surface-container-low sm:max-w-[48%]"
-                  >
-                    <ArrowLeft className="h-4 w-4 shrink-0 text-ds-on-surface-variant transition-transform group-hover:-translate-x-0.5" />
-                    <span className="min-w-0">
-                      <span className="block text-xs text-ds-on-surface-variant">
-                        Anterior
-                      </span>
-                      <span className="block truncate text-sm font-semibold text-ds-on-surface">
-                        {anterior.titulo}
-                      </span>
-                    </span>
-                  </Link>
-                ) : (
-                  // Hueco para que el boton de seguir no se vaya a la
-                  // izquierda cuando este es el primer recurso.
-                  <span aria-hidden />
-                )}
-
-                {siguiente ? (
-                  <Link
-                    href={enlace(siguiente)}
-                    prefetch={false}
-                    onClick={(e) => abrir(e, siguiente)}
-                    className="group ml-auto flex min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-2 text-right transition-colors hover:bg-ds-surface-container-low sm:max-w-[48%]"
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-xs text-ds-on-surface-variant">
-                        Siguiente
-                      </span>
-                      <span className="block truncate text-sm font-semibold text-ds-on-surface">
-                        {siguiente.titulo}
-                      </span>
-                    </span>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-ds-on-surface-variant transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                ) : (
-                  // Final de la unidad. Sin esto el ultimo recurso era un
-                  // callejon sin salida; no dice "terminaste" porque haber
-                  // llegado al final de la lista no es haberla estudiado.
-                  <Link
-                    href={`/${unidad.categoria}`}
-                    className="ml-auto inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors hover:bg-ds-surface-container-low"
-                    style={{ color: theme.linkColor }}
-                  >
-                    Volver a {c.label}
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                )}
-              </nav>
-            </div>
-          ) : (
-            // Solo en pantalla ancha. Antes se abria el primer recurso por su
-            // cuenta, y eso lo contaba como visto aunque nadie lo eligiera.
-            <div className="flex h-full min-h-80 items-center justify-center">
-              <div className="max-w-md text-center">
-                <FileText className="mx-auto mb-4 h-12 w-12 text-ds-on-surface-variant" />
-                <h1 className="font-headline text-2xl font-bold text-ds-on-surface">
-                  {unidad.titulo}
-                </h1>
-                {unidad.descripcion && (
-                  <p className="mt-2 text-ds-on-surface-variant">
-                    {unidad.descripcion}
-                  </p>
-                )}
-                {sugerido ? (
-                  <Link
-                    href={enlace(sugerido)}
-                    prefetch={false}
-                    onClick={(e) => abrir(e, sugerido)}
-                    className="mt-6 inline-flex min-h-11 max-w-full items-center gap-2 rounded-full px-5 text-sm font-bold"
-                    style={{
-                      backgroundColor: theme.accent,
-                      color: theme.accentText,
-                    }}
-                  >
-                    <span className="truncate">
-                      {paraRetomar ? "Continuar: " : "Empezar: "}
-                      {sugerido.titulo}
-                    </span>
-                    <ArrowRight className="h-4 w-4 shrink-0" />
-                  </Link>
-                ) : (
-                  <p className="mt-6 text-ds-on-surface-variant">
-                    Esta unidad todavía no tiene material.
-                  </p>
-                )}
+                    ),
+                  }}
+                >
+                  {selectedRecurso.descripcion}
+                </ReactMarkdown>
               </div>
-            </div>
-          )}
-        </main>
-      </div>
+            )}
+
+            {/* Paso al siguiente en pantalla ancha; el telefono tiene su barra
+                fija. Se muestra el titulo del destino y no solo una flecha,
+                porque saber que viene es parte de decidir si seguir. */}
+            <nav
+              aria-label="Anterior y siguiente"
+              className="hidden gap-4 md:grid md:grid-cols-2"
+            >
+              {anterior ? (
+                <Link
+                  href={enlace(anterior)}
+                  prefetch={false}
+                  onClick={(e) => abrir(e, anterior)}
+                  className="p-vidrio p-toca flex min-w-0 items-center gap-3 rounded-[24px] p-4"
+                >
+                  <ArrowLeft className="h-6 w-6 shrink-0" aria-hidden />
+                  <span className="min-w-0">
+                    <span className="block text-base text-[var(--p-suave)]">
+                      Anterior
+                    </span>
+                    <span className="block truncate font-bold">
+                      {anterior.titulo}
+                    </span>
+                  </span>
+                </Link>
+              ) : (
+                // Hueco para que el de seguir se quede a la derecha.
+                <span aria-hidden />
+              )}
+              <Link
+                {...seguirCon}
+                className="flex min-w-0 items-center justify-end gap-3 rounded-[24px] bg-[var(--p-acento)] p-4 text-right text-white transition-all hover:brightness-110"
+              >
+                <span className="min-w-0">
+                  {/* No dice "terminaste": llegar al final de la lista no es
+                      haberla estudiado. */}
+                  <span className="block text-base">
+                    {siguiente ? "Siguiente" : "Fin de la unidad"}
+                  </span>
+                  <span className="block truncate font-bold">
+                    {siguiente ? siguiente.titulo : "Ver las demás unidades"}
+                  </span>
+                </span>
+                <ArrowRight className="h-6 w-6 shrink-0" aria-hidden />
+              </Link>
+            </nav>
+          </main>
+        </div>
+      )}
 
       {/* Barra al alcance del pulgar, solo en el telefono. */}
       {selectedRecurso && (
         <div
-          className="fixed inset-x-0 bottom-0 z-40 flex gap-2 bg-ds-surface-container-low px-3 pt-3 md:hidden"
-          style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
+          className="p-vidrio fixed inset-x-3 z-30 flex gap-2 rounded-[26px] p-2 md:hidden"
+          style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
         >
           <Link
             href={base}
             onClick={volverALista}
-            className="flex min-h-12 items-center gap-2 rounded-2xl bg-ds-surface-container-highest px-4 text-sm font-bold text-ds-on-surface"
+            className="flex min-h-14 items-center gap-2 rounded-[20px] bg-[var(--p-carta2)] px-4 font-bold"
           >
-            <List className="h-4 w-4" />
+            <List className="h-5 w-5" aria-hidden />
             Lista
           </Link>
-          {siguiente ? (
-            <Link
-              href={enlace(siguiente)}
-              prefetch={false}
-              onClick={(e) => abrir(e, siguiente)}
-              className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-2xl px-4 text-sm font-bold"
-              style={{
-                backgroundColor: theme.accent,
-                color: theme.accentText,
-              }}
-            >
-              <span className="min-w-0">
-                <span className="block text-xs font-medium">Siguiente</span>
-                <span className="block truncate">{siguiente.titulo}</span>
+          <Link
+            {...seguirCon}
+            className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-2 rounded-[20px] bg-[var(--p-acento)] px-4 text-white"
+          >
+            <span className="min-w-0 leading-tight">
+              {siguiente && <span className="block text-base">Siguiente</span>}
+              <span className="block truncate font-bold">
+                {siguiente ? siguiente.titulo : "Ver las demás unidades"}
               </span>
-              <ArrowRight className="h-4 w-4 shrink-0" />
-            </Link>
-          ) : (
-            <Link
-              href={`/${unidad.categoria}`}
-              className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-2xl px-4 text-sm font-bold"
-              style={{
-                backgroundColor: theme.accent,
-                color: theme.accentText,
-              }}
-            >
-              Ver las demás unidades
-              <ArrowRight className="h-4 w-4 shrink-0" />
-            </Link>
-          )}
+            </span>
+            <ArrowRight className="h-5 w-5 shrink-0" aria-hidden />
+          </Link>
         </div>
       )}
     </div>

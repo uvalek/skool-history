@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Boton, Objeto } from "@/components/admin/piezas";
+import { Boton, Objeto } from "@/components/basicos";
 
 export default function LoginPage() {
   const supabase = createClient();

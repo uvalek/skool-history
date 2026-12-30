@@ -6,12 +6,6 @@ import type { Categoria } from "@/lib/types/database";
  * Antes cada color vivia repetido en la navbar, el selector de nivel, el hero,
  * la tarjeta, la vista de unidad y el panel; agregar una categoria obligaba a
  * tocarlos todos.
- *
- * Los colores no son hexadecimales sino referencias a variables CSS definidas
- * en globals.css. Casi todos se aplican con style inline (degradados del hero,
- * sombras, pildoras de la navbar), y un hexadecimal ahi quedaria congelado en
- * el bundle y no cambiaria al pasar a tema oscuro; con var() el navegador lo
- * resuelve en cada pintado.
  */
 export interface CategoriaConfig {
   id: Categoria;
@@ -30,19 +24,8 @@ export interface CategoriaConfig {
   heroTitulo: string;
   heroSubtitulo: string;
 
-  /** Color solido: botones, pildoras activas, enlaces. */
-  accent: string;
-  /** Texto legible encima de accent. */
-  onAccent: string;
-  /** Fondo suave y su texto. */
-  light: string;
-  onLight: string;
-  /** Tono claro para degradados del hero. */
-  glow: string;
-  /** Base casi blanca del degradado del panel. */
-  base: string;
-  /** Acento difuminado al que llega el degradado del panel. */
-  wash: string;
+  /** Clase de color de sus baldosas, definida en app/estilo.css. */
+  color: "p-verde" | "p-ambar" | "p-cielo";
 }
 
 export const CATEGORIAS: Record<Categoria, CategoriaConfig> = {
@@ -57,13 +40,7 @@ export const CATEGORIAS: Record<Categoria, CategoriaConfig> = {
     // puerta entro, y la barra de arriba se lo sigue diciendo.
     heroTitulo: MATERIA,
     heroSubtitulo: "Material de clase para el nivel secundario.",
-    accent: "var(--cat-secundaria-accent)",
-    onAccent: "var(--cat-secundaria-on-accent)",
-    light: "var(--cat-secundaria-light)",
-    onLight: "var(--cat-secundaria-on-light)",
-    glow: "var(--cat-secundaria-glow)",
-    base: "var(--cat-secundaria-base)",
-    wash: "var(--cat-secundaria-wash)",
+    color: "p-verde",
   },
   uatx: {
     id: "uatx",
@@ -73,13 +50,7 @@ export const CATEGORIAS: Record<Categoria, CategoriaConfig> = {
     heroTitulo: MATERIA,
     heroSubtitulo:
       "Material de clase para la Universidad Autónoma de Tlaxcala.",
-    accent: "var(--cat-uatx-accent)",
-    onAccent: "var(--cat-uatx-on-accent)",
-    light: "var(--cat-uatx-light)",
-    onLight: "var(--cat-uatx-on-light)",
-    glow: "var(--cat-uatx-glow)",
-    base: "var(--cat-uatx-base)",
-    wash: "var(--cat-uatx-wash)",
+    color: "p-ambar",
   },
   uvhm: {
     id: "uvhm",
@@ -90,13 +61,7 @@ export const CATEGORIAS: Record<Categoria, CategoriaConfig> = {
     heroTitulo: MATERIA,
     heroSubtitulo:
       "Material de clase para la Universidad Virtual Hispánica de México.",
-    accent: "var(--cat-uvhm-accent)",
-    onAccent: "var(--cat-uvhm-on-accent)",
-    light: "var(--cat-uvhm-light)",
-    onLight: "var(--cat-uvhm-on-light)",
-    glow: "var(--cat-uvhm-glow)",
-    base: "var(--cat-uvhm-base)",
-    wash: "var(--cat-uvhm-wash)",
+    color: "p-cielo",
   },
 };
 

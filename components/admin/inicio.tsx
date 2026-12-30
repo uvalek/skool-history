@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { GraficaVisitas } from "@/components/admin/grafica-visitas";
 import { MaterialFila, contenidoDe } from "@/components/admin/material-fila";
 import { MasOpciones } from "@/components/admin/menu";
-import { Boton, Objeto, type NombreObjeto } from "@/components/admin/piezas";
+import { Boton, Objeto, type NombreObjeto } from "@/components/basicos";
 import { fechaDeSubida } from "@/lib/fechas";
 import { CATEGORIA_INICIAL, type Pantalla } from "@/lib/pantallas";
 import { cn } from "@/lib/utils";

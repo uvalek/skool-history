@@ -1,17 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { Abierto } from "@/components/abierto";
+import { Objeto } from "@/components/basicos";
 import { MarcaNuevo } from "@/components/marca-nuevo";
+import { ASPECTO_TIPO, IconoTipo } from "@/components/tipo-material";
 import { esNuevo } from "@/lib/progreso";
+import { tipoRecurso } from "@/lib/tipos-recurso";
 import { usePrimeraVisita, useVistos } from "@/lib/usar-progreso";
 import { fechaCompleta, fechaDeSubida, fechaISO } from "@/lib/fechas";
-import { CATEGORIAS } from "@/lib/categorias";
+import { cn } from "@/lib/utils";
 import type { Categoria } from "@/lib/types/database";
 
 export interface RecursoReciente {
   id: string;
   titulo: string;
+  tipo: string;
   created_at: string;
   unidadId: string;
   unidadTitulo: string;
@@ -47,7 +52,6 @@ export function LoNuevo({
 }) {
   const vistos = useVistos();
   const desde = usePrimeraVisita();
-  const c = CATEGORIAS[categoria];
   const enlace = (r: RecursoReciente) =>
     `/${categoria}/unidad/${r.unidadId}?recurso=${r.id}`;
 
@@ -59,71 +63,68 @@ export function LoNuevo({
   const resto = recientes.filter((r) => r !== destacado).slice(0, 3);
 
   return (
-    <section className="mb-10" aria-label="Lo más reciente">
+    <section
+      className={cn("mb-8 grid gap-4", destacado && "lg:grid-cols-2")}
+      aria-label="Lo más reciente"
+    >
       {destacado && (
         <Link
           href={enlace(destacado)}
-          className="mb-5 flex flex-col gap-4 rounded-2xl p-5 transition-transform hover:-translate-y-0.5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
-          style={{ backgroundColor: c.accent, color: c.onAccent }}
+          className="p-lila relative flex min-h-72 flex-col justify-end overflow-hidden rounded-[30px] p-6 transition-transform hover:-translate-y-0.5 active:scale-[0.99] sm:p-8"
         >
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold">
-              {esNuevo(destacado, vistos, desde)
-                ? "Nuevo de la maestra"
-                : "Lo último que subió la maestra"}
-            </span>
-            <span className="mt-1 line-clamp-3 font-headline text-xl font-extrabold leading-tight sm:text-2xl">
-              {destacado.titulo}
-            </span>
-            <span className="mt-1.5 block text-sm">
-              {destacado.unidadTitulo} · <Subido fecha={destacado.created_at} />
-            </span>
+          <Objeto
+            nombre={ASPECTO_TIPO[tipoRecurso(destacado.tipo).id].objeto}
+            className="absolute right-5 top-5 h-28 w-28 sm:h-36 sm:w-36"
+          />
+          {/* El titulo puede ser largo: el hueco del objeto va arriba, no al
+              lado, para que nunca se encimen. */}
+          <span className="mb-auto max-w-[60%] pb-20 text-lg font-bold sm:pb-28">
+            {esNuevo(destacado, vistos, desde)
+              ? "Nuevo de la maestra"
+              : "Lo último que subió la maestra"}
           </span>
-          <span
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-full px-5 text-sm font-bold sm:self-center"
-            style={{ backgroundColor: c.onAccent, color: c.accent }}
-          >
+          <span className="line-clamp-3 text-3xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-4xl">
+            {destacado.titulo}
+          </span>
+          <span className="mt-2 text-lg font-semibold leading-snug">
+            {destacado.unidadTitulo}, <Subido fecha={destacado.created_at} />
+          </span>
+          <span className="mt-5 inline-flex min-h-14 items-center gap-2 self-start rounded-2xl bg-[#24104f] px-6 text-lg font-bold text-white">
             Abrir
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-5 w-5" aria-hidden />
           </span>
         </Link>
       )}
 
-      <h2 className="mb-1 font-headline text-base font-bold text-ds-on-surface">
-        {destacado ? "También reciente" : "Lo más reciente"}
-      </h2>
-      <ul>
-        {resto.map((r) => (
-          <li key={r.id}>
-            <Link
-              href={enlace(r)}
-              className="-mx-3 flex min-h-14 items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-ds-surface-container-low"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 text-sm font-semibold text-ds-on-surface">
-                  {r.titulo}
-                </span>
-                <span className="block text-xs text-ds-on-surface-variant">
-                  {r.unidadTitulo} · <Subido fecha={r.created_at} />
-                </span>
-              </span>
-              <MarcaNuevo
-                recursos={[r]}
-                accent={c.accent}
-                onAccent={c.onAccent}
-              />
-              {vistos[r.id] && (
-                <Check
-                  className="h-4 w-4 shrink-0"
-                  strokeWidth={3}
-                  style={{ color: c.accent }}
-                  aria-label="Abierto"
-                />
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {resto.length > 0 && (
+        <div className="p-vidrio rounded-[30px] p-5 sm:p-6">
+          <h2 className="mb-4 text-2xl font-extrabold">
+            {destacado ? "También reciente" : "Lo más reciente"}
+          </h2>
+          <ul className="space-y-3">
+            {resto.map((r) => (
+              <li key={r.id}>
+                <Link
+                  href={enlace(r)}
+                  className="p-carta p-toca flex items-center gap-4 !rounded-[22px] p-3 pr-4"
+                >
+                  <IconoTipo tipo={r.tipo} />
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 font-bold leading-snug">
+                      {r.titulo}
+                    </span>
+                    <span className="line-clamp-2 text-base leading-snug text-[var(--p-suave)]">
+                      {r.unidadTitulo}, <Subido fecha={r.created_at} />
+                    </span>
+                  </span>
+                  <MarcaNuevo recursos={[r]} />
+                  {vistos[r.id] && <Abierto />}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

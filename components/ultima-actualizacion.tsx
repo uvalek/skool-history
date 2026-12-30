@@ -32,6 +32,8 @@ export function UltimaActualizacion({
   const fecha = seEdito ? actualizado : creado;
   const verbo = `${seEdito ? "actualizad" : "cread"}${genero === "f" ? "a" : "o"}`;
 
+  const texto = `${etiqueta ? `${verbo} ` : ""}${tiempoRelativo(fecha)}`;
+
   return (
     <time
       dateTime={fechaISO(fecha)}
@@ -40,10 +42,9 @@ export function UltimaActualizacion({
       // cuando el servidor y el navegador caen en lados distintos de un corte
       // ("hoy" contra "hace 1 dia").
       suppressHydrationWarning
-      className={cn("text-xs text-ds-on-surface-variant", className)}
+      className={cn("text-base text-[var(--p-suave)]", className)}
     >
-      {etiqueta ? `${verbo} ` : ""}
-      {tiempoRelativo(fecha)}
+      {texto.charAt(0).toUpperCase() + texto.slice(1)}
     </time>
   );
 }

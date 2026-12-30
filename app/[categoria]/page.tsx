@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
+import { Objeto } from "@/components/basicos";
 import { Navbar } from "@/components/navbar";
-import { HeroSection } from "@/components/hero-section";
 import { UnidadCard } from "@/components/unidad-card";
 import {
   BuscadorCategoria,
@@ -10,6 +10,7 @@ import { LoNuevo, type RecursoReciente } from "@/components/lo-nuevo";
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIAS, esCategoriaPublica } from "@/lib/categorias";
 import { tipoRecurso } from "@/lib/tipos-recurso";
+import { cn } from "@/lib/utils";
 import type { Unidad } from "@/lib/types/database";
 
 // Sin prerenderizado: la profesora publica unidades desde el panel y los
@@ -76,6 +77,7 @@ export default async function CategoriaPage({
       recientes.push({
         id: fila.id,
         titulo: fila.titulo,
+        tipo: fila.tipo,
         created_at: fila.created_at,
         unidadId: fila.unidad_id,
         unidadTitulo: titulosDeUnidad.get(fila.unidad_id) || "",
@@ -91,16 +93,28 @@ export default async function CategoriaPage({
   return (
     <>
       <Navbar />
-      <HeroSection
-        title={config.heroTitulo}
-        subtitle={config.heroSubtitulo}
-        categoria={categoria}
-      />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-6 md:py-12">
+      <main className="p-entra mx-auto w-full max-w-7xl flex-1 px-3 pb-12 pt-4 sm:px-4">
+        {/* Bajo en el telefono: lo nuevo tiene que asomar sin deslizar. */}
+        <header
+          className={cn(
+            "relative mb-4 flex min-h-40 flex-col justify-end overflow-hidden rounded-[30px] p-6 pr-32 sm:min-h-56 sm:p-8 sm:pr-72",
+            config.color
+          )}
+        >
+          <Objeto
+            nombre="templo"
+            className="absolute -right-2 bottom-3 h-32 w-32 sm:bottom-6 sm:right-8 sm:h-44 sm:w-44"
+          />
+          <h1 className="text-3xl font-extrabold leading-[1.08] sm:text-5xl">
+            {config.heroTitulo}
+          </h1>
+          <p className="mt-2 text-lg font-semibold leading-snug max-sm:hidden">
+            {config.heroSubtitulo}
+          </p>
+        </header>
         {publicadas.length > 0 ? (
           <BuscadorCategoria
             categoria={categoria}
-            accent={config.accent}
             etiqueta={config.label}
             unidades={publicadas.map((u) => ({
               id: u.id,
@@ -110,10 +124,10 @@ export default async function CategoriaPage({
             recursos={recursosBuscables}
           >
             <LoNuevo categoria={categoria} recientes={recientes.slice(0, 4)} />
-            <h2 className="mb-4 font-headline text-xl font-bold text-ds-on-surface">
+            <h2 className="mb-4 px-1 text-3xl font-extrabold">
               Unidades
             </h2>
-            <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {publicadas.map((unidad) => (
                 <UnidadCard
                   key={unidad.id}
@@ -126,9 +140,13 @@ export default async function CategoriaPage({
             </div>
           </BuscadorCategoria>
         ) : (
-          <div className="flex flex-col items-center justify-center py-20">
-            <p className="text-lg text-ds-on-surface-variant">
-              Aún no hay unidades disponibles. ¡Vuelve pronto!
+          <div className="p-vidrio rounded-[30px] px-6 py-14 text-center">
+            <Objeto nombre="carpeta" className="mx-auto h-28 w-28" />
+            <p className="mt-4 text-2xl font-extrabold">
+              Todavía no hay unidades
+            </p>
+            <p className="mt-1 text-[var(--p-suave)]">
+              Aquí aparecerán cuando la maestra suba material.
             </p>
           </div>
         )}

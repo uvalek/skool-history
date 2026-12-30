@@ -1,8 +1,8 @@
-/* Panel de la profesora.
-   Pensado para leerse sin esfuerzo: nada baja de 16px, los botones miden al
-   menos 48px y el texto secundario conserva buen contraste sobre el vidrio. */
+/* La apariencia de todo el sitio: portal de los alumnos y panel.
+   Pensada para leerse sin esfuerzo: nada baja de 16px, los botones son grandes
+   y el texto secundario conserva buen contraste sobre el vidrio. */
 
-.panel {
+.sitio {
   --p-fondo: #e9e4f6;
   --p-m1: #b7a6ff;
   --p-m2: #ffd58a;
@@ -29,16 +29,18 @@
 
   position: relative;
   isolation: isolate;
+  display: flex;
   min-height: 100dvh;
+  flex-direction: column;
   background: var(--p-fondo);
   color: var(--p-tinta);
-  font-family: var(--font-urbanist), var(--font-manrope), system-ui, sans-serif;
+  font-family: var(--font-urbanist), system-ui, sans-serif;
   font-size: 1.125rem;
   font-weight: 500;
   line-height: 1.5;
 }
 
-.dark .panel {
+.dark .sitio {
   --p-fondo: #16121f;
   --p-m1: #4a35b8;
   --p-m2: #7a5210;
@@ -64,17 +66,17 @@
   --p-sombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 20px 44px -22px rgba(0, 0, 0, 0.8);
 }
 
-.panel h1,
-.panel h2,
-.panel h3,
-.panel h4 {
+.sitio h1,
+.sitio h2,
+.sitio h3,
+.sitio h4 {
   font-family: inherit;
   letter-spacing: -0.015em;
   line-height: 1.2;
   text-wrap: balance;
 }
 
-.panel :focus-visible {
+.sitio :focus-visible {
   outline: 3px solid var(--p-acento-fuerte);
   outline-offset: 3px;
 }
@@ -145,20 +147,24 @@
   color: var(--p-suave);
   opacity: 0.8;
 }
+/* El borde grueso ya marca el foco; con el contorno general saldria doble. */
+.sitio .p-campo:focus-visible {
+  outline: none;
+}
 .p-campo:focus {
   box-shadow: inset 0 0 0 3px var(--p-acento);
 }
-.dark .panel select.p-campo option {
+.dark .sitio select.p-campo option {
   color: #211a35;
 }
 
-.panel .tiptap {
+.sitio .tiptap {
   min-height: 9rem;
   padding: 1rem 1.125rem;
   font-size: 1.125rem;
   color: var(--p-tinta);
 }
-.panel .prose-ds :is(p, h1, h2, h3, strong, li) {
+.sitio .prose-ds :is(p, h1, h2, h3, strong, li) {
   color: var(--p-tinta);
 }
 
@@ -194,7 +200,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel *,
+  .sitio *,
   .p-dialogo {
     animation: none !important;
     transition: none !important;
@@ -213,14 +219,14 @@
 }
 
 /* Solida: el contenido del formulario pasa por debajo y tiene que taparse. */
-.panel .p-barra-guardar {
+.sitio .p-barra-guardar {
   background: #f7f3ff;
 }
-.dark .panel .p-barra-guardar {
+.dark .sitio .p-barra-guardar {
   background: #2f2740;
 }
 
-.panel select.p-campo {
+.sitio select.p-campo {
   appearance: none;
   padding-right: 3.25rem;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%236a55dc' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -228,6 +234,6 @@
   background-position: right 1rem center;
   text-overflow: ellipsis;
 }
-.dark .panel select.p-campo {
+.dark .sitio select.p-campo {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%23cfc5ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }

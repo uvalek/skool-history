@@ -8,8 +8,8 @@ import {
   plural,
 } from "@/components/admin/material-fila";
 import { Ordenar } from "@/components/admin/ordenar";
-import { Boton, Objeto, claseBoton } from "@/components/admin/piezas";
-import { Portada } from "@/components/admin/unidades";
+import { Boton, Objeto, claseBoton } from "@/components/basicos";
+import { Portada } from "@/components/portada";
 import { CATEGORIAS } from "@/lib/categorias";
 import type { Pantalla } from "@/lib/pantallas";
 import { cn } from "@/lib/utils";

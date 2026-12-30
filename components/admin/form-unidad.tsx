@@ -8,7 +8,7 @@ import {
   Paso,
   Problema,
 } from "@/components/admin/form-material";
-import { Boton } from "@/components/admin/piezas";
+import { Boton } from "@/components/basicos";
 import { CATEGORIAS, CATEGORIAS_ORDEN } from "@/lib/categorias";
 import { FOLDER_COLORS } from "@/lib/folder-colors";
 import { cn } from "@/lib/utils";
