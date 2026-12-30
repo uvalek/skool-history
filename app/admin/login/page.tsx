@@ -3,10 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookOpen } from "lucide-react";
+import { Boton, Objeto } from "@/components/admin/piezas";
 
 export default function LoginPage() {
   const supabase = createClient();
@@ -15,6 +12,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [ver, setVer] = useState(false);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -27,7 +25,7 @@ export default function LoginPage() {
     });
 
     if (error) {
-      setError("Credenciales incorrectas. Inténtalo de nuevo.");
+      setError("El correo o la contraseña no coinciden. Revíselos e inténtelo de nuevo.");
       setLoading(false);
       return;
     }
@@ -37,58 +35,58 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ds-surface px-4">
-      <Card className="w-full max-w-md border-none bg-ds-surface-container-low shadow-editorial">
-        <CardHeader className="items-center text-center">
-          <BookOpen className="mb-2 h-10 w-10 text-ds-primary" />
-          <CardTitle className="font-headline text-2xl text-ds-on-surface">
-            Panel de Administración
-          </CardTitle>
-          <p className="text-sm text-ds-on-surface-variant">
-            Ingresa con tu cuenta para gestionar el material.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-ds-on-surface-variant">
-                Email
-              </label>
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="tu@email.com"
-                required
-                className="bg-ds-surface-container-highest border-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-ds-on-surface-variant">
-                Contraseña
-              </label>
-              <Input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                className="bg-ds-surface-container-highest border-none"
-              />
-            </div>
-            {error && (
-              <p className="text-sm text-ds-error">{error}</p>
-            )}
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-full bg-ds-primary text-ds-on-primary hover:bg-ds-primary-dim"
+    <div className="flex min-h-dvh items-center justify-center p-4">
+      <main className="p-vidrio w-full max-w-lg rounded-[34px] p-6 sm:p-10">
+        <Objeto nombre="templo" className="mx-auto h-28 w-28" />
+        <h1 className="mt-4 text-center text-4xl font-extrabold">Bienvenida</h1>
+        <p className="mt-2 text-center text-[var(--p-suave)]">
+          Entre con su correo para manejar su material.
+        </p>
+        <form onSubmit={handleLogin} className="mt-7 space-y-5">
+          <label className="block">
+            <span className="mb-1.5 block font-bold">Correo</span>
+            <input
+              className="p-campo"
+              type="email"
+              autoComplete="username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block font-bold">Contraseña</span>
+            <input
+              className="p-campo"
+              type={ver ? "text" : "password"}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+          <label className="flex min-h-12 items-center gap-3 font-semibold">
+            <input
+              type="checkbox"
+              className="h-6 w-6 accent-[var(--p-acento)]"
+              checked={ver}
+              onChange={(e) => setVer(e.target.checked)}
+            />
+            Mostrar la contraseña
+          </label>
+          {error && (
+            <p
+              role="alert"
+              className="rounded-2xl bg-[var(--p-peligro-suave)] px-4 py-3 font-bold text-[var(--p-peligro)]"
             >
-              {loading ? "Ingresando..." : "Ingresar"}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+              {error}
+            </p>
+          )}
+          <Boton type="submit" disabled={loading} className="w-full">
+            {loading ? "Entrando…" : "Entrar"}
+          </Boton>
+        </form>
+      </main>
     </div>
   );
 }

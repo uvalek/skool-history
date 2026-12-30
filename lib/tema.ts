@@ -4,6 +4,15 @@ export type Tema = "claro" | "oscuro";
 export const CLAVE_TEMA = "tema";
 
 /**
+ * El panel guarda su propio tema y abre en claro.
+ *
+ * La profesora pasa ratos largos leyendo y escribiendo ahi, y letra oscura
+ * sobre fondo claro le cansa menos. Con clave aparte, cambiarlo en el panel no
+ * le cambia el portal a nadie, ni al reves.
+ */
+export const CLAVE_TEMA_PANEL = "tema-panel";
+
+/**
  * Se ejecuta antes del primer pintado, dentro de <head>.
  *
  * El servidor siempre manda <html class="dark"> porque oscuro es el valor por
@@ -15,6 +24,8 @@ export const CLAVE_TEMA = "tema";
  * bloqueadas, leer localStorage lanza excepcion, y sin capturarla el script
  * reventaria antes de que cargue el resto de la pagina.
  */
-export const SCRIPT_TEMA = `try{if(localStorage.getItem(${JSON.stringify(
+export const SCRIPT_TEMA = `try{var p=location.pathname.indexOf("/admin")===0;var t=localStorage.getItem(p?${JSON.stringify(
+  CLAVE_TEMA_PANEL
+)}:${JSON.stringify(
   CLAVE_TEMA
-)})==="claro"){document.documentElement.classList.remove("dark")}}catch(e){}`;
+)});if(p?t!=="oscuro":t==="claro"){document.documentElement.classList.remove("dark")}}catch(e){}`;

@@ -184,8 +184,6 @@
   /* Superficies compuestas */
   --editorial-shadow: 0px 20px 40px rgba(57, 43, 83, 0.06);
   --glass-bg: rgba(255, 255, 255, 0.4);
-  --admin-card-bg: rgba(255, 255, 255, 0.72);
-  --admin-card-bg-hover: #ffffff;
   --control-bg: rgba(255, 255, 255, 0.9);
   --ghost-border-color: rgba(187, 170, 219, 0.15);
   --ghost-border-strong: rgba(187, 170, 219, 0.3);
@@ -225,12 +223,6 @@
   --cat-uvhm-base: #fafcff;
   --cat-uvhm-wash: rgba(0, 97, 171, 0.3);
 
-  --cat-dashboard-accent: #5d48ce;
-  --cat-dashboard-on-accent: #ffffff;
-  --cat-dashboard-light: #c2b9ff;
-  --cat-dashboard-on-light: #391baa;
-  --cat-dashboard-base: #fdfaff;
-  --cat-dashboard-wash: rgba(93, 72, 206, 0.34);
 
   /* Carpetas de unidad */
   --folder-purple-bg: #c2b9ff;
@@ -354,8 +346,6 @@
      da el contraste entre niveles de superficie. */
   --editorial-shadow: 0px 20px 40px rgba(0, 0, 0, 0.45);
   --glass-bg: rgba(28, 23, 38, 0.6);
-  --admin-card-bg: rgba(32, 27, 43, 0.72);
-  --admin-card-bg-hover: #2b2537;
   --control-bg: rgba(43, 37, 55, 0.92);
   --ghost-border-color: rgba(201, 190, 221, 0.12);
   --ghost-border-strong: rgba(201, 190, 221, 0.22);
@@ -391,12 +381,6 @@
   --cat-uvhm-base: #0a1017;
   --cat-uvhm-wash: rgba(124, 184, 245, 0.2);
 
-  --cat-dashboard-accent: #c2b9ff;
-  --cat-dashboard-on-accent: #27007a;
-  --cat-dashboard-light: #3a2496;
-  --cat-dashboard-on-light: #e3dcff;
-  --cat-dashboard-base: #120f19;
-  --cat-dashboard-wash: rgba(194, 185, 255, 0.2);
 
   --folder-purple-bg: #3a2496;
   --folder-purple-icon: #d7d0ff;
@@ -583,14 +567,6 @@
     background: var(--glass-bg);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-  }
-  /* Tarjetas del panel de administracion. Neutra a proposito: se apoya sobre
-     el degradado de la seccion y toma su matiz, en lugar de imponer el
-     lavanda de surface-container-low sobre un fondo verde o cafe. */
-  .admin-card {
-    background: var(--admin-card-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
   }
   .shadow-editorial {
     box-shadow: var(--editorial-shadow);

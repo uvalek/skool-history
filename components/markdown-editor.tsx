@@ -5,23 +5,21 @@ import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import Link from "@tiptap/extension-link";
 import { Markdown } from "tiptap-markdown";
-import { useEffect, useCallback } from "react";
+import { useState } from "react";
 import {
   Bold,
-  Italic,
-  Heading1,
   Heading2,
-  Heading3,
+  Italic,
+  Link as LinkIcon,
   List,
   ListOrdered,
-  Quote,
-  Minus,
-  Link as LinkIcon,
-  Strikethrough,
-  Code,
-  Undo2,
   Redo2,
+  Undo2,
+  type LucideIcon,
 } from "lucide-react";
+import { Boton } from "@/components/admin/piezas";
+import { completarEnlace } from "@/lib/enlaces";
+import { cn } from "@/lib/utils";
 
 interface MarkdownEditorProps {
   value: string;
@@ -29,41 +27,39 @@ interface MarkdownEditorProps {
   placeholder?: string;
 }
 
-function ToolbarButton({
-  onClick,
-  isActive = false,
+/** Con su nombre escrito: un icono suelto obliga a adivinar. */
+function BotonBarra({
+  texto,
+  icono: Icono,
+  activo = false,
   disabled = false,
-  title,
-  children,
+  onClick,
 }: {
-  onClick: () => void;
-  isActive?: boolean;
+  texto: string;
+  icono: LucideIcon;
+  activo?: boolean;
   disabled?: boolean;
-  title: string;
-  children: React.ReactNode;
+  onClick: () => void;
 }) {
   return (
     <button
       type="button"
-      title={title}
       disabled={disabled}
-      onMouseDown={(e) => {
-        e.preventDefault();
-        onClick();
-      }}
-      className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-        isActive
-          ? "bg-ds-primary text-ds-on-primary"
-          : "text-ds-on-surface-variant hover:bg-ds-surface-container hover:text-ds-primary"
-      } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
+      aria-pressed={activo}
+      // Sin esto el editor pierde el foco y con el la seleccion.
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onClick}
+      className={cn(
+        "flex min-h-11 items-center gap-2 rounded-xl px-3 text-base font-bold disabled:opacity-40",
+        activo
+          ? "bg-[var(--p-acento)] text-white"
+          : "hover:bg-[var(--p-carta2)]"
+      )}
     >
-      {children}
+      <Icono className="h-5 w-5 shrink-0" aria-hidden />
+      {texto}
     </button>
   );
-}
-
-function ToolbarDivider() {
-  return <div className="mx-1 h-5 w-px bg-ds-outline-variant/30" />;
 }
 
 export function MarkdownEditor({
@@ -71,6 +67,9 @@ export function MarkdownEditor({
   onChange,
   placeholder,
 }: MarkdownEditorProps) {
+  // Nulo: cerrado. El campo va dentro de la pagina, no en una ventana aparte.
+  const [enlace, setEnlace] = useState<string | null>(null);
+
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -83,7 +82,7 @@ export function MarkdownEditor({
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
-          class: "text-ds-primary underline underline-offset-2",
+          class: "underline underline-offset-2",
         },
       }),
       Markdown.configure({
@@ -96,7 +95,7 @@ export function MarkdownEditor({
     editorProps: {
       attributes: {
         class:
-          "min-h-[120px] px-4 py-3 text-sm text-ds-on-surface focus:outline-none prose-ds",
+"focus:outline-none prose-ds",
       },
     },
     onUpdate: ({ editor }) => {
@@ -106,165 +105,108 @@ export function MarkdownEditor({
     },
   });
 
-  // Sync external value changes (e.g. form reset)
-  useEffect(() => {
-    if (!editor) return;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const currentMd = (editor.storage as any).markdown.getMarkdown();
-    if (value !== currentMd) {
-      editor.commands.setContent(value || "");
-    }
-  }, [value, editor]);
-
-  const addLink = useCallback(() => {
-    if (!editor) return;
-    const previousUrl = editor.getAttributes("link").href;
-    const url = window.prompt("URL del enlace:", previousUrl || "https://");
-    if (url === null) return;
-    if (url === "") {
-      editor.chain().focus().extendMarkRange("link").unsetLink().run();
-      return;
-    }
-    editor
-      .chain()
-      .focus()
-      .extendMarkRange("link")
-      .setLink({ href: url })
-      .run();
-  }, [editor]);
-
   if (!editor) return null;
 
+  const cadena = () => editor.chain().focus();
+
+  function ponerEnlace() {
+    const url = completarEnlace(enlace ?? "");
+    const c = cadena().extendMarkRange("link");
+    if (!url) c.unsetLink().run();
+    else if (editor!.state.selection.empty && !editor!.isActive("link"))
+      // Sin texto seleccionado no habria nada que enlazar: se escribe la
+      // direccion misma.
+      cadena()
+        .insertContent({
+          type: "text",
+          text: url,
+          marks: [{ type: "link", attrs: { href: url } }],
+        })
+        .run();
+    else c.setLink({ href: url }).run();
+    setEnlace(null);
+  }
+
   return (
-    <div className="rounded-lg overflow-hidden ghost-border">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-0.5 bg-ds-surface-container-highest px-2 py-1.5 border-b ghost-border">
-        {/* Headings */}
-        <ToolbarButton
-          title="Titulo (H1)"
-          isActive={editor.isActive("heading", { level: 1 })}
+    <div className="overflow-hidden rounded-[20px] bg-[var(--p-carta2)] shadow-[inset_0_0_0_2px_var(--p-linea)] focus-within:shadow-[inset_0_0_0_3px_var(--p-acento)]">
+      <div className="flex flex-wrap gap-1 border-b-2 border-[var(--p-linea)] bg-[var(--p-pozo)] p-2">
+        <BotonBarra
+          texto="Negrita"
+          icono={Bold}
+          activo={editor.isActive("bold")}
+          onClick={() => cadena().toggleBold().run()}
+        />
+        <BotonBarra
+          texto="Cursiva"
+          icono={Italic}
+          activo={editor.isActive("italic")}
+          onClick={() => cadena().toggleItalic().run()}
+        />
+        <BotonBarra
+          texto="Título"
+          icono={Heading2}
+          activo={editor.isActive("heading")}
+          onClick={() => cadena().toggleHeading({ level: 2 }).run()}
+        />
+        <BotonBarra
+          texto="Lista"
+          icono={List}
+          activo={editor.isActive("bulletList")}
+          onClick={() => cadena().toggleBulletList().run()}
+        />
+        <BotonBarra
+          texto="Lista con números"
+          icono={ListOrdered}
+          activo={editor.isActive("orderedList")}
+          onClick={() => cadena().toggleOrderedList().run()}
+        />
+        <BotonBarra
+          texto="Enlace"
+          icono={LinkIcon}
+          activo={editor.isActive("link")}
           onClick={() =>
-            editor.chain().focus().toggleHeading({ level: 1 }).run()
+            setEnlace(
+              enlace === null ? (editor.getAttributes("link").href ?? "") : null
+            )
           }
-        >
-          <Heading1 className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          title="Subtitulo (H2)"
-          isActive={editor.isActive("heading", { level: 2 })}
-          onClick={() =>
-            editor.chain().focus().toggleHeading({ level: 2 }).run()
-          }
-        >
-          <Heading2 className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          title="Encabezado (H3)"
-          isActive={editor.isActive("heading", { level: 3 })}
-          onClick={() =>
-            editor.chain().focus().toggleHeading({ level: 3 }).run()
-          }
-        >
-          <Heading3 className="h-4 w-4" />
-        </ToolbarButton>
-
-        <ToolbarDivider />
-
-        {/* Inline formatting */}
-        <ToolbarButton
-          title="Negrita (Ctrl+B)"
-          isActive={editor.isActive("bold")}
-          onClick={() => editor.chain().focus().toggleBold().run()}
-        >
-          <Bold className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          title="Cursiva (Ctrl+I)"
-          isActive={editor.isActive("italic")}
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-        >
-          <Italic className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          title="Tachado"
-          isActive={editor.isActive("strike")}
-          onClick={() => editor.chain().focus().toggleStrike().run()}
-        >
-          <Strikethrough className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          title="Código"
-          isActive={editor.isActive("code")}
-          onClick={() => editor.chain().focus().toggleCode().run()}
-        >
-          <Code className="h-4 w-4" />
-        </ToolbarButton>
-
-        <ToolbarDivider />
-
-        {/* Block elements */}
-        <ToolbarButton
-          title="Lista con viñetas"
-          isActive={editor.isActive("bulletList")}
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-        >
-          <List className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          title="Lista numerada"
-          isActive={editor.isActive("orderedList")}
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-        >
-          <ListOrdered className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          title="Cita"
-          isActive={editor.isActive("blockquote")}
-          onClick={() => editor.chain().focus().toggleBlockquote().run()}
-        >
-          <Quote className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          title="Separador horizontal"
-          onClick={() => editor.chain().focus().setHorizontalRule().run()}
-        >
-          <Minus className="h-4 w-4" />
-        </ToolbarButton>
-
-        <ToolbarDivider />
-
-        {/* Link */}
-        <ToolbarButton
-          title="Enlace"
-          isActive={editor.isActive("link")}
-          onClick={addLink}
-        >
-          <LinkIcon className="h-4 w-4" />
-        </ToolbarButton>
-
-        <ToolbarDivider />
-
-        {/* Undo/Redo */}
-        <ToolbarButton
-          title="Deshacer (Ctrl+Z)"
+        />
+        <BotonBarra
+          texto="Deshacer"
+          icono={Undo2}
           disabled={!editor.can().undo()}
-          onClick={() => editor.chain().focus().undo().run()}
-        >
-          <Undo2 className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
-          title="Rehacer (Ctrl+Shift+Z)"
+          onClick={() => cadena().undo().run()}
+        />
+        <BotonBarra
+          texto="Rehacer"
+          icono={Redo2}
           disabled={!editor.can().redo()}
-          onClick={() => editor.chain().focus().redo().run()}
-        >
-          <Redo2 className="h-4 w-4" />
-        </ToolbarButton>
+          onClick={() => cadena().redo().run()}
+        />
       </div>
 
-      {/* Editor area */}
-      <div className="bg-ds-surface-container-low">
-        <EditorContent editor={editor} />
-      </div>
+      {enlace !== null && (
+        <div className="flex flex-wrap gap-2 border-b-2 border-[var(--p-linea)] p-3">
+          <input
+            className="p-campo min-w-0 flex-1 basis-60"
+            aria-label="Dirección del enlace"
+            autoFocus
+            value={enlace}
+            placeholder="Pegue aquí la dirección"
+            onChange={(e) => setEnlace(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              // Enter aqui pone el enlace; no guarda el formulario entero.
+              e.preventDefault();
+              ponerEnlace();
+            }}
+          />
+          <Boton onClick={ponerEnlace}>
+            {enlace ? "Poner enlace" : "Quitar enlace"}
+          </Boton>
+        </div>
+      )}
+
+      <EditorContent editor={editor} />
     </div>
   );
 }

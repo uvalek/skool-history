@@ -1,0 +1,2 @@
+Objetos 3D de Fluent Emoji, (c) Microsoft Corporation, licencia MIT.
+https://github.com/microsoft/fluentui-emoji

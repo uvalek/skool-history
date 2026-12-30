@@ -1,693 +1,533 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Alumnos, DIAS_DE_USO } from "@/components/admin/alumnos";
+import {
+  FormMaterial,
+  type ValoresMaterial,
+} from "@/components/admin/form-material";
+import { FormUnidad, type ValoresUnidad } from "@/components/admin/form-unidad";
+import { Inicio } from "@/components/admin/inicio";
+import { Menu } from "@/components/admin/menu";
+import {
+  AvisoFlotante,
+  Boton,
+  Confirmar,
+  Encabezado,
+  Objeto,
+  type Aviso,
+  type Pregunta,
+} from "@/components/admin/piezas";
+import { Regresar, UnidadVista } from "@/components/admin/unidad-vista";
+import { Unidades } from "@/components/admin/unidades";
+import { CATEGORIAS } from "@/lib/categorias";
+import {
+  CATEGORIA_INICIAL,
+  pantallaDeUrl,
+  urlDePantalla,
+  type Pantalla,
+} from "@/lib/pantallas";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft, Menu, Plus } from "lucide-react";
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  rectSortingStrategy,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import {
-  AdminSidebar,
-  type Seccion,
-} from "@/components/admin/admin-sidebar";
-import { RadialBackground } from "@/components/admin/radial-background";
-import { SECTION_COLORS } from "@/lib/section-colors";
-import { CATEGORIAS_ORDEN } from "@/lib/categorias";
-import { TIPO_POR_DEFECTO } from "@/lib/tipos-recurso";
-import { DashboardView } from "@/components/admin/dashboard-view";
-import { DIAS_DE_USO } from "@/components/admin/uso-view";
-import { RecursoListItem } from "@/components/admin/recurso-list-item";
-import {
-  RecursoForm,
-  type RecursoFormValues,
-} from "@/components/admin/recurso-form";
-import {
-  UnidadForm,
-  type UnidadFormValues,
-} from "@/components/admin/unidad-form";
-import { UnidadGalleryCard } from "@/components/admin/unidad-gallery-card";
-import { UnidadListItem } from "@/components/admin/unidad-list-item";
-import {
-  ViewToggle,
-  VISTA_STORAGE_KEY,
-  type VistaUnidades,
-} from "@/components/admin/view-toggle";
-import { ThemeToggle } from "@/components/theme-toggle";
-import {
-  calcularEstadisticas,
-  contarRecursosPorUnidad,
-  etiquetaCategoria,
-} from "@/lib/admin-stats";
 import type {
   Categoria,
   Recurso,
   ResumenDeUso,
   Unidad,
-  UnidadInsert,
 } from "@/lib/types/database";
 
-const UNIDAD_FORM_VACIO: UnidadFormValues = {
-  titulo: "",
-  descripcion: "",
-  categoria: "secundaria",
-  color: "purple",
-  imagenUrl: null,
-};
+/** El lugar al final de una lista, aunque queden huecos en la numeracion. */
+const alFinal = (items: { orden: number }[]) =>
+  items.reduce((m, i) => Math.max(m, i.orden), -1) + 1;
 
-const RECURSO_FORM_VACIO: RecursoFormValues = {
-  titulo: "",
-  descripcion: "",
-  tipo: TIPO_POR_DEFECTO,
-  urlsVideo: [""],
-  urlsRecurso: [""],
-};
+const NO_SE_GUARDO =
+  "No se guardó. Revise su internet e inténtelo de nuevo; lo que escribió sigue aquí.";
 
 export default function AdminPage() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
-
-  // --- Datos ---
   const [unidades, setUnidades] = useState<Unidad[]>([]);
   const [recursos, setRecursos] = useState<Recurso[]>([]);
   const [uso, setUso] = useState<ResumenDeUso | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [carga, setCarga] = useState<"cargando" | "lista" | "fallo">("cargando");
 
-  // --- Navegacion ---
-  const [seccion, setSeccion] = useState<Seccion>("dashboard");
-  const [unidadActivaId, setUnidadActivaId] = useState<string | null>(null);
-  const [sidebarAbierta, setSidebarAbierta] = useState(false);
-  const [vista, setVista] = useState<VistaUnidades>("galeria");
+  const [pantalla, setPantalla] = useState<Pantalla>({ id: "inicio" });
+  const [pregunta, setPregunta] = useState<Pregunta | null>(null);
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const cerrarAviso = useCallback(() => setAviso(null), []);
+  const cerrarPregunta = useCallback(() => setPregunta(null), []);
 
-  // --- Formularios ---
-  const [showUnidadForm, setShowUnidadForm] = useState(false);
-  const [editingUnidadId, setEditingUnidadId] = useState<string | null>(null);
-  const [unidadForm, setUnidadForm] =
-    useState<UnidadFormValues>(UNIDAD_FORM_VACIO);
+  // Hay algo escrito sin guardar. En una referencia porque solo se consulta al
+  // salir de la pantalla: no tiene que volver a pintar nada.
+  const sinGuardar = useRef(false);
+  const tocar = useCallback(() => {
+    sinGuardar.current = true;
+  }, []);
+  const limpiar = useCallback(() => {
+    sinGuardar.current = false;
+  }, []);
 
-  const [showRecursoForm, setShowRecursoForm] = useState(false);
-  const [editingRecursoId, setEditingRecursoId] = useState<string | null>(null);
-  const [recursoForm, setRecursoForm] =
-    useState<RecursoFormValues>(RECURSO_FORM_VACIO);
-
-  // --- Carga inicial ---
-  const fetchTodo = useCallback(async () => {
-    const [{ data: u }, { data: r }, { data: v, error: errorUso }] =
-      await Promise.all([
-        supabase
-          .from("unidades")
-          .select("*")
-          .order("orden", { ascending: true }),
-        supabase
-          .from("recursos")
-          .select("*")
-          .order("orden", { ascending: true }),
-        supabase.rpc("resumen_de_uso", { dias: DIAS_DE_USO }),
-      ]);
-    setUnidades((u as Unidad[]) || []);
-    setRecursos((r as Recurso[]) || []);
-    // El resumen es lo unico opcional del panel: si la funcion no existe
-    // todavia, o la lectura falla, el resto del panel tiene que seguir
-    // funcionando igual, asi que se queda en nulo y la seccion no aparece.
-    setUso(errorUso ? null : ((v as ResumenDeUso | null) ?? null));
-    setLoading(false);
+  // --- Datos ---
+  const cargar = useCallback(async () => {
+    const [u, r, v] = await Promise.all([
+      supabase.from("unidades").select("*").order("orden"),
+      supabase.from("recursos").select("*").order("orden"),
+      supabase.rpc("resumen_de_uso", { dias: DIAS_DE_USO }),
+    ]);
+    if (u.error || r.error) {
+      // Con datos ya en pantalla se quedan esos: mejor algo viejo que nada.
+      setCarga((c) => (c === "lista" ? c : "fallo"));
+      return;
+    }
+    setUnidades(u.data as Unidad[]);
+    setRecursos(r.data as Recurso[]);
+    // Lo unico opcional: sin el, lo de los alumnos no aparece y ya.
+    setUso(v.error ? null : ((v.data as ResumenDeUso | null) ?? null));
+    setCarga("lista");
   }, [supabase]);
 
   useEffect(() => {
-    fetchTodo();
-  }, [fetchTodo]);
-
-  // La preferencia de vista se lee tras el montaje para no romper la hidratacion.
-  useEffect(() => {
-    const guardada = localStorage.getItem(VISTA_STORAGE_KEY);
-    if (guardada === "galeria" || guardada === "lista") setVista(guardada);
-  }, []);
-
-  function cambiarVista(v: VistaUnidades) {
-    setVista(v);
-    localStorage.setItem(VISTA_STORAGE_KEY, v);
-  }
-
-  // --- Datos derivados ---
-  const stats = useMemo(
-    () => calcularEstadisticas(unidades, recursos),
-    [unidades, recursos]
-  );
-
-  const conteos = useMemo(
-    () => contarRecursosPorUnidad(recursos),
-    [recursos]
-  );
-
-  // Derivada del estado, no copiada: asi refleja las ediciones y desaparece
-  // sola si la unidad se elimina.
-  const unidadActiva = useMemo(
-    () => unidades.find((u) => u.id === unidadActivaId) ?? null,
-    [unidades, unidadActivaId]
-  );
-
-  // En el dashboard no hay categoria activa; se usa la primera como base para
-  // los formularios que igual no se muestran ahi.
-  const categoriaActiva: Categoria =
-    seccion === "dashboard" ? CATEGORIAS_ORDEN[0] : seccion;
-
-  // El orden visible sale del campo 'orden', no de la posicion en el arreglo:
-  // al arrastrar solo se actualiza ese campo, asi que sin ordenar aqui la
-  // tarjeta volveria a su sitio original.
-  const unidadesFiltradas = useMemo(
-    () =>
-      unidades
-        .filter((u) => u.categoria === categoriaActiva)
-        .sort((a, b) => a.orden - b.orden),
-    [unidades, categoriaActiva]
-  );
-
-  const recursosDeUnidad = useMemo(
-    () =>
-      unidadActiva
-        ? recursos
-            .filter((r) => r.unidad_id === unidadActiva.id)
-            .sort((a, b) => a.orden - b.orden)
-        : [],
-    [recursos, unidadActiva]
-  );
+    cargar();
+  }, [cargar]);
 
   // --- Navegacion ---
-  function irASeccion(s: Seccion) {
-    setSeccion(s);
-    setUnidadActivaId(null);
-    setSidebarAbierta(false);
-    resetUnidadForm();
-    resetRecursoForm();
-  }
+  const mostrar = useCallback((p: Pantalla) => {
+    sinGuardar.current = false;
+    setPantalla(p);
+    window.scrollTo(0, 0);
+  }, []);
 
-  function abrirUnidad(unidad: Unidad) {
-    setUnidadActivaId(unidad.id);
-    setSeccion(unidad.categoria);
-    resetRecursoForm();
-  }
-
-  function volverAUnidades() {
-    setUnidadActivaId(null);
-    resetRecursoForm();
-  }
-
-  /** Desde el formulario de edicion: entra al contenido de esa unidad. */
-  function irARecursosDesdeFormulario() {
-    const unidad = unidades.find((u) => u.id === editingUnidadId);
-    if (!unidad) return;
-
-    const sinGuardar =
-      unidad.titulo !== unidadForm.titulo ||
-      unidad.descripcion !== unidadForm.descripcion ||
-      unidad.categoria !== unidadForm.categoria ||
-      (unidad.color || "purple") !== unidadForm.color ||
-      unidad.imagen_url !== unidadForm.imagenUrl;
-
-    if (
-      sinGuardar &&
-      !confirm(
-        "Tienes cambios sin guardar en esta unidad. Si continuas se descartaran."
-      )
-    )
-      return;
-
-    resetUnidadForm();
-    abrirUnidad(unidad);
-  }
-
-  /** Desde el dashboard: abre la unidad del recurso con su formulario listo. */
-  function abrirRecursoParaEditar(recurso: Recurso) {
-    const unidad = unidades.find((u) => u.id === recurso.unidad_id);
-    if (!unidad) return;
-    setUnidadActivaId(unidad.id);
-    setSeccion(unidad.categoria);
-    startEditRecurso(recurso);
-  }
-
-  // --- CRUD Unidad ---
-  function resetUnidadForm() {
-    setUnidadForm(UNIDAD_FORM_VACIO);
-    setEditingUnidadId(null);
-    setShowUnidadForm(false);
-  }
-
-  function nuevaUnidad() {
-    setUnidadForm({ ...UNIDAD_FORM_VACIO, categoria: categoriaActiva });
-    setEditingUnidadId(null);
-    setShowUnidadForm(true);
-  }
-
-  function startEditUnidad(unidad: Unidad) {
-    setUnidadForm({
-      titulo: unidad.titulo,
-      descripcion: unidad.descripcion,
-      categoria: unidad.categoria,
-      color: unidad.color || "purple",
-      imagenUrl: unidad.imagen_url,
+  const siNoSePierde = useCallback((seguir: () => void) => {
+    if (!sinGuardar.current) return seguir();
+    setPregunta({
+      titulo: "Tiene cambios sin guardar",
+      texto: "Si sale ahora, se pierde lo que cambió en esta página.",
+      cancelar: "Seguir aquí",
+      aceptar: "Salir sin guardar",
+      peligro: true,
+      alAceptar: seguir,
     });
-    setEditingUnidadId(unidad.id);
-    setShowUnidadForm(true);
+  }, []);
+
+  const ir = useCallback(
+    (p: Pantalla) =>
+      siNoSePierde(() => {
+        window.history.pushState(null, "", urlDePantalla(p));
+        mostrar(p);
+      }),
+    [mostrar, siNoSePierde]
+  );
+
+  /** Tras guardar o eliminar: el formulario no se queda en el historial. */
+  function terminarEn(p: Pantalla) {
+    window.history.replaceState(null, "", urlDePantalla(p));
+    mostrar(p);
   }
 
-  async function handleUnidadSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  const pantallaRef = useRef(pantalla);
+  useEffect(() => {
+    pantallaRef.current = pantalla;
+  }, [pantalla]);
 
-    if (editingUnidadId) {
-      const original = unidades.find((u) => u.id === editingUnidadId);
-      // 'orden' se conserva salvo que la unidad cambie de categoria: en ese
-      // caso su posicion antigua no significa nada en el destino y chocaria
-      // con la de otra unidad, asi que va al final.
-      const cambioCategoria =
-        original && original.categoria !== unidadForm.categoria;
+  useEffect(() => {
+    setPantalla(pantallaDeUrl(window.location.search));
 
-      await supabase
-        .from("unidades")
-        .update({
-          titulo: unidadForm.titulo,
-          descripcion: unidadForm.descripcion,
-          categoria: unidadForm.categoria,
-          color: unidadForm.color,
-          imagen_url: unidadForm.imagenUrl,
-          ...(cambioCategoria
-            ? {
-                orden: unidades.filter(
-                  (u) => u.categoria === unidadForm.categoria
-                ).length,
-              }
-            : {}),
-        })
-        .eq("id", editingUnidadId);
-    } else {
-      // Mapeo explicito: el formulario usa camelCase y las columnas snake_case.
-      const payload: UnidadInsert = {
-        titulo: unidadForm.titulo,
-        descripcion: unidadForm.descripcion,
-        categoria: unidadForm.categoria,
-        color: unidadForm.color,
-        imagen_url: unidadForm.imagenUrl,
-        orden: unidades.filter((u) => u.categoria === unidadForm.categoria)
-          .length,
-      };
-      await supabase.from("unidades").insert(payload);
-    }
-
-    resetUnidadForm();
-    fetchTodo();
-  }
-
-  async function handleDeleteUnidad(id: string) {
-    if (
-      !confirm(
-        "Eliminar esta unidad? Se borrara todo el material que tiene dentro."
-      )
-    )
-      return;
-    await supabase.from("unidades").delete().eq("id", id);
-    fetchTodo();
-  }
-
-  async function handleUnidadDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-
-    const oldIndex = unidadesFiltradas.findIndex((u) => u.id === active.id);
-    const newIndex = unidadesFiltradas.findIndex((u) => u.id === over.id);
-    if (oldIndex === -1 || newIndex === -1) return;
-
-    const reordenadas = arrayMove(unidadesFiltradas, oldIndex, newIndex);
-    // 'orden' es un indice dentro de cada categoria; las paginas publicas
-    // filtran por categoria antes de ordenar, asi que no hace falta un
-    // indice global.
-    const nuevoOrden = new Map(reordenadas.map((u, i) => [u.id, i]));
-
-    setUnidades((prev) =>
-      prev.map((u) =>
-        nuevoOrden.has(u.id) ? { ...u, orden: nuevoOrden.get(u.id)! } : u
-      )
-    );
-
-    await Promise.all(
-      reordenadas.map((u, i) =>
-        supabase.from("unidades").update({ orden: i }).eq("id", u.id)
-      )
-    );
-  }
-
-  // --- CRUD Recurso ---
-  function resetRecursoForm() {
-    setRecursoForm(RECURSO_FORM_VACIO);
-    setEditingRecursoId(null);
-    setShowRecursoForm(false);
-  }
-
-  function startEditRecurso(recurso: Recurso) {
-    setRecursoForm({
-      titulo: recurso.titulo,
-      descripcion: recurso.descripcion || "",
-      tipo: recurso.tipo || TIPO_POR_DEFECTO,
-      urlsVideo: recurso.urls_video.length ? recurso.urls_video : [""],
-      urlsRecurso: recurso.urls_recurso.length ? recurso.urls_recurso : [""],
-    });
-    setEditingRecursoId(recurso.id);
-    setShowRecursoForm(true);
-  }
-
-  async function handleRecursoSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!unidadActiva) return;
-
-    if (editingRecursoId) {
-      await supabase
-        .from("recursos")
-        .update({
-          titulo: recursoForm.titulo,
-          descripcion: recursoForm.descripcion,
-          tipo: recursoForm.tipo,
-          urls_video: recursoForm.urlsVideo.filter(Boolean),
-          urls_recurso: recursoForm.urlsRecurso.filter(Boolean),
-        })
-        .eq("id", editingRecursoId);
-    } else {
-      await supabase.from("recursos").insert({
-        titulo: recursoForm.titulo,
-        descripcion: recursoForm.descripcion,
-        categoria: unidadActiva.categoria,
-        tipo: recursoForm.tipo,
-        urls_video: recursoForm.urlsVideo.filter(Boolean),
-        urls_recurso: recursoForm.urlsRecurso.filter(Boolean),
-        unidad_id: unidadActiva.id,
-        orden: recursosDeUnidad.length,
+    function alRegresar() {
+      const destino = pantallaDeUrl(window.location.search);
+      if (!sinGuardar.current) return mostrar(destino);
+      // El navegador ya cambio la direccion: se repone la de esta pantalla
+      // mientras ella decide.
+      window.history.pushState(null, "", urlDePantalla(pantallaRef.current));
+      siNoSePierde(() => {
+        window.history.replaceState(null, "", urlDePantalla(destino));
+        mostrar(destino);
       });
     }
+    function alCerrar(e: BeforeUnloadEvent) {
+      if (sinGuardar.current) e.preventDefault();
+    }
+    window.addEventListener("popstate", alRegresar);
+    window.addEventListener("beforeunload", alCerrar);
+    return () => {
+      window.removeEventListener("popstate", alRegresar);
+      window.removeEventListener("beforeunload", alCerrar);
+    };
+  }, [mostrar, siNoSePierde]);
 
-    resetRecursoForm();
-    fetchTodo();
-  }
+  // --- Guardar ---
+  // Todas las escrituras piden la fila de vuelta: con la sesion vencida la
+  // base no da error, solo cambia cero filas, y se veria como guardado.
 
-  async function handleDeleteRecurso(id: string) {
-    if (!confirm("Eliminar este material?")) return;
-    await supabase.from("recursos").delete().eq("id", id);
-    fetchTodo();
-  }
+  async function guardarMaterial(v: ValoresMaterial, actual?: Recurso) {
+    const datos = {
+      titulo: v.titulo,
+      descripcion: v.descripcion,
+      tipo: v.tipo,
+      urls_video: v.urls_video,
+      urls_recurso: v.urls_recurso,
+    };
+    const unidad = unidades.find((u) => u.id === v.unidadId);
+    if (!actual && !unidad) return;
 
-  async function handleRecursoDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
+    const { data, error } = actual
+      ? await supabase
+          .from("recursos")
+          .update(datos)
+          .eq("id", actual.id)
+          .select("id")
+      : await supabase
+          .from("recursos")
+          .insert({
+            ...datos,
+            categoria: unidad!.categoria,
+            unidad_id: unidad!.id,
+            orden: alFinal(recursos.filter((r) => r.unidad_id === unidad!.id)),
+          })
+          .select("id");
 
-    const oldIndex = recursosDeUnidad.findIndex((r) => r.id === active.id);
-    const newIndex = recursosDeUnidad.findIndex((r) => r.id === over.id);
-    if (oldIndex === -1 || newIndex === -1) return;
+    if (error || !data?.length) {
+      setAviso({ texto: NO_SE_GUARDO, error: true });
+      return;
+    }
 
-    const reordenados = arrayMove(recursosDeUnidad, oldIndex, newIndex);
-    const nuevoOrden = new Map(reordenados.map((r, i) => [r.id, i]));
-
-    setRecursos((prev) =>
-      prev.map((r) =>
-        nuevoOrden.has(r.id) ? { ...r, orden: nuevoOrden.get(r.id)! } : r
-      )
+    await cargar();
+    terminarEn(
+      unidad ? { id: "unidad", unidadId: unidad.id } : { id: "inicio" }
     );
+    const publica = unidad && CATEGORIAS[unidad.categoria].visible;
+    setAviso({
+      texto: actual
+        ? "Cambios guardados"
+        : publica
+          ? "Listo, sus alumnos ya lo pueden ver"
+          : "Guardado. Los alumnos todavía no ven este grupo",
+      accion: publica
+        ? {
+            texto: "Ver cómo quedó",
+            alTocar: () =>
+              window.open(
+                `/${unidad.categoria}/unidad/${unidad.id}?recurso=${data[0].id}`,
+                "_blank"
+              ),
+          }
+        : undefined,
+    });
+  }
 
-    await Promise.all(
-      reordenados.map((r, i) =>
-        supabase.from("recursos").update({ orden: i }).eq("id", r.id)
-      )
+  async function guardarUnidad(v: ValoresUnidad, actual?: Unidad) {
+    // Al cambiar de grupo su lugar anterior no significa nada: va al final.
+    const orden =
+      actual && actual.categoria === v.categoria
+        ? {}
+        : {
+            orden: alFinal(unidades.filter((u) => u.categoria === v.categoria)),
+          };
+    const { data, error } = actual
+      ? await supabase
+          .from("unidades")
+          .update({ ...v, ...orden })
+          .eq("id", actual.id)
+          .select("id")
+      : await supabase
+          .from("unidades")
+          .insert({ ...v, ...orden })
+          .select("id");
+
+    if (error || !data?.length) {
+      setAviso({ texto: NO_SE_GUARDO, error: true });
+      return;
+    }
+    await cargar();
+    terminarEn({ id: "unidad", unidadId: data[0].id });
+    setAviso({
+      texto: actual
+        ? "Cambios guardados"
+        : "Unidad creada. Ahora agregue su material",
+    });
+  }
+
+  async function guardarOrden(
+    tabla: "unidades" | "recursos",
+    ids: string[]
+  ): Promise<boolean> {
+    const antes = new Map(
+      (tabla === "unidades" ? unidades : recursos).map((x) => [x.id, x.orden])
     );
+    // Solo las que se movieron: guardar una fila le cambia la fecha.
+    const resultados = await Promise.all(
+      ids
+        .map((id, orden) => ({ id, orden }))
+        .filter(({ id, orden }) => antes.get(id) !== orden)
+        .map(({ id, orden }) =>
+          supabase.from(tabla).update({ orden }).eq("id", id).select("id")
+        )
+    );
+    await cargar();
+    if (resultados.some((r) => r.error || !r.data?.length)) {
+      setAviso({
+        texto: "No se guardó el orden completo. Inténtelo de nuevo.",
+        error: true,
+      });
+      return false;
+    }
+    limpiar();
+    setAviso({ texto: "Nuevo orden guardado" });
+    return true;
   }
 
-  async function handleLogout() {
-    await supabase.auth.signOut();
-    router.push("/admin/login");
+  function eliminar(
+    tabla: "unidades" | "recursos",
+    id: string,
+    destino: Pantalla,
+    textos: { titulo: string; texto: string; hecho: string }
+  ) {
+    setPregunta({
+      titulo: textos.titulo,
+      texto: textos.texto,
+      cancelar: "No, conservar",
+      aceptar: "Sí, eliminar",
+      peligro: true,
+      alAceptar: async () => {
+        const { data, error } = await supabase
+          .from(tabla)
+          .delete()
+          .eq("id", id)
+          .select("id");
+        if (error || !data?.length) {
+          setAviso({
+            texto: "No se eliminó. Revise su internet e inténtelo de nuevo.",
+            error: true,
+          });
+          return;
+        }
+        await cargar();
+        terminarEn(destino);
+        setAviso({ texto: textos.hecho });
+      },
+    });
   }
 
-  // --- Render ---
-  if (loading) {
+  function salir() {
+    setPregunta({
+      titulo: "¿Quiere salir?",
+      texto: sinGuardar.current
+        ? "Tiene cambios sin guardar y se van a perder. Para volver a entrar necesitará su correo y su contraseña."
+        : "Para volver a entrar necesitará su correo y su contraseña.",
+      cancelar: "Quedarme",
+      aceptar: "Sí, salir",
+      alAceptar: async () => {
+        limpiar();
+        await supabase.auth.signOut();
+        router.push("/admin/login");
+      },
+    });
+  }
+
+  // --- Pantallas ---
+  if (carga !== "lista") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-ds-surface">
-        <p className="text-ds-on-surface-variant">Cargando...</p>
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+        <Objeto nombre="templo" className="h-28 w-28" />
+        <p className="text-2xl font-extrabold" role="status">
+          {carga === "cargando"
+            ? "Abriendo su panel…"
+            : "No se pudo abrir el panel"}
+        </p>
+        {carga === "fallo" && (
+          <>
+            <p className="text-[var(--p-suave)]">
+              Revise su conexión a internet.
+            </p>
+            <Boton
+              onClick={() => {
+                setCarga("cargando");
+                cargar();
+              }}
+            >
+              Intentar de nuevo
+            </Boton>
+          </>
+        )}
       </div>
     );
   }
 
-  const tituloEncabezado = unidadActiva
-    ? unidadActiva.titulo
-    : seccion === "dashboard"
-      ? "Panel de Administracion"
-      : etiquetaCategoria[categoriaActiva];
+  function contenido() {
+    switch (pantalla.id) {
+      case "inicio":
+        return (
+          <Inicio
+            unidades={unidades}
+            recursos={recursos}
+            uso={uso}
+            onIr={ir}
+            onSalir={salir}
+          />
+        );
+
+      case "alumnos":
+        return (
+          <Alumnos uso={uso} unidades={unidades} recursos={recursos} onIr={ir} />
+        );
+
+      case "unidades":
+        return (
+          <Unidades
+            categoria={pantalla.categoria}
+            unidades={unidades}
+            recursos={recursos}
+            onIr={ir}
+            onGuardarOrden={(ids) => guardarOrden("unidades", ids)}
+            onTocado={tocar}
+            onLimpio={limpiar}
+          />
+        );
+
+      case "unidad": {
+        const unidad = unidades.find((u) => u.id === pantalla.unidadId);
+        if (!unidad) return <NoEsta onIr={ir} />;
+        return (
+          <UnidadVista
+            unidad={unidad}
+            recursos={recursos}
+            uso={uso}
+            onIr={ir}
+            onGuardarOrden={(ids) => guardarOrden("recursos", ids)}
+            onTocado={tocar}
+            onLimpio={limpiar}
+          />
+        );
+      }
+
+      case "material": {
+        const recurso = recursos.find((r) => r.id === pantalla.recursoId);
+        if (pantalla.recursoId && !recurso) return <NoEsta onIr={ir} />;
+        const unidad = unidades.find(
+          (u) => u.id === (recurso?.unidad_id ?? pantalla.unidadId)
+        );
+        const atras: Pantalla = unidad
+          ? { id: "unidad", unidadId: unidad.id }
+          : { id: "inicio" };
+        return (
+          <>
+            <Regresar onClick={() => ir(atras)}>
+              {unidad ? unidad.titulo : "Inicio"}
+            </Regresar>
+            <Encabezado
+              objeto={recurso ? "tarea" : "libros"}
+              titulo={recurso ? "Editar material" : "Subir material nuevo"}
+              detalle={
+                recurso
+                  ? "Cambie lo que necesite y toque Guardar cambios."
+                  : "Llene lo que necesite y toque Publicar material."
+              }
+            />
+            <FormMaterial
+              recurso={recurso}
+              unidadId={unidad?.id}
+              unidades={unidades}
+              onGuardar={(v) => guardarMaterial(v, recurso)}
+              onCancelar={() => ir(atras)}
+              onTocado={tocar}
+              onEliminar={
+                recurso &&
+                (() =>
+                  eliminar("recursos", recurso.id, atras, {
+                    titulo: "¿Eliminar este material?",
+                    texto: `“${recurso.titulo}” dejará de verse en el portal. Esto no se puede deshacer.`,
+                    hecho: "Material eliminado",
+                  }))
+              }
+            />
+          </>
+        );
+      }
+
+      case "datos-unidad": {
+        const unidad = unidades.find((u) => u.id === pantalla.unidadId);
+        if (pantalla.unidadId && !unidad) return <NoEsta onIr={ir} />;
+        const categoria: Categoria = unidad?.categoria ?? pantalla.categoria;
+        const atras: Pantalla = unidad
+          ? { id: "unidad", unidadId: unidad.id }
+          : { id: "unidades", categoria };
+        const cuantos = recursos.filter(
+          (r) => r.unidad_id === unidad?.id
+        ).length;
+        return (
+          <>
+            <Regresar onClick={() => ir(atras)}>
+              {unidad ? `Material de ${unidad.titulo}` : "Todas las unidades"}
+            </Regresar>
+            <Encabezado
+              objeto="carpeta"
+              titulo={unidad ? "Editar la unidad" : "Nueva unidad"}
+              detalle={
+                unidad
+                  ? "Aquí cambia el nombre y la portada. El material se cambia dentro de la unidad."
+                  : "Después de crearla podrá agregar su material."
+              }
+            />
+            <FormUnidad
+              unidad={unidad}
+              categoria={categoria}
+              onGuardar={(v) => guardarUnidad(v, unidad)}
+              onCancelar={() => ir(atras)}
+              onTocado={tocar}
+              onEliminar={
+                unidad &&
+                (() =>
+                  eliminar(
+                    "unidades",
+                    unidad.id,
+                    { id: "unidades", categoria },
+                    {
+                      titulo: "¿Eliminar esta unidad?",
+                      texto: cuantos
+                        ? `Se eliminará “${unidad.titulo}” con todo lo que tiene dentro: ${cuantos} ${cuantos === 1 ? "material" : "materiales"}. Esto no se puede deshacer.`
+                        : `Se eliminará “${unidad.titulo}”, que está vacía. Esto no se puede deshacer.`,
+                      hecho: "Unidad eliminada",
+                    }
+                  ))
+              }
+            />
+          </>
+        );
+      }
+    }
+  }
+
+  const direccion = urlDePantalla(pantalla);
 
   return (
-    // Sin fondo propio: el degradado de RadialBackground queda visible detras.
-    <div className="min-h-screen">
-      <RadialBackground seccion={seccion} />
-
-      <AdminSidebar
-        seccion={seccion}
-        onSeccionChange={irASeccion}
-        conteos={stats.unidades.porId}
-        onLogout={handleLogout}
-        abierta={sidebarAbierta}
-        onCerrar={() => setSidebarAbierta(false)}
-      />
-
-      <div className="md:pl-[260px]">
-        {/* Encabezado */}
-        <header className="sticky top-0 z-30 glass-card border-b ghost-border">
-          <div className="flex h-16 items-center gap-3 px-6">
-            <button
-              onClick={() => setSidebarAbierta(true)}
-              className="text-ds-on-surface-variant md:hidden"
-              aria-label="Abrir menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            {unidadActiva && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={volverAUnidades}
-                className="text-ds-on-surface-variant"
-                aria-label="Volver a unidades"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            )}
-            <h1 className="truncate font-headline text-lg font-bold text-ds-on-surface">
-              {tituloEncabezado}
-            </h1>
-            <ThemeToggle className="ml-auto" />
-          </div>
-        </header>
-
-        <main className="mx-auto max-w-6xl px-6 py-8">
-          {/* ========= DASHBOARD ========= */}
-          {seccion === "dashboard" && !unidadActiva && (
-            <DashboardView
-              stats={stats}
-              unidades={unidades}
-              recursos={recursos}
-              uso={uso}
-              onAbrirUnidad={abrirUnidad}
-              onEditarRecurso={abrirRecursoParaEditar}
-            />
-          )}
-
-          {/* ========= UNIDADES DE UNA CATEGORIA ========= */}
-          {seccion !== "dashboard" && !unidadActiva && (
-            <>
-              <div className="mb-8 flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-headline text-2xl font-bold text-ds-on-surface">
-                    {etiquetaCategoria[categoriaActiva]}
-                  </h2>
-                  <p className="mt-1 text-sm text-ds-on-surface-variant">
-                    {unidadesFiltradas.length} unidad(es) · arrastra para
-                    reordenar
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <ViewToggle vista={vista} onChange={cambiarVista} />
-                  {!showUnidadForm && (
-                    <Button
-                      onClick={nuevaUnidad}
-                      style={{
-                        backgroundColor: SECTION_COLORS[categoriaActiva].accent,
-                        color: SECTION_COLORS[categoriaActiva].onAccent,
-                      }}
-                      className="rounded-full transition-all hover:brightness-110"
-                    >
-                      <Plus className="mr-2 h-4 w-4" />
-                      Nueva Unidad
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {showUnidadForm && (
-                <UnidadForm
-                  values={unidadForm}
-                  onChange={setUnidadForm}
-                  onSubmit={handleUnidadSubmit}
-                  onCancel={resetUnidadForm}
-                  editando={editingUnidadId !== null}
-                  // Solo al editar: una unidad que aun no existe no tiene
-                  // recursos a los que entrar.
-                  onEditarRecursos={
-                    editingUnidadId ? irARecursosDesdeFormulario : undefined
-                  }
-                  recursoCount={
-                    editingUnidadId ? conteos[editingUnidadId] || 0 : 0
-                  }
-                />
-              )}
-
-              {unidadesFiltradas.length > 0 ? (
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={closestCenter}
-                  onDragEnd={handleUnidadDragEnd}
-                >
-                  <SortableContext
-                    items={unidadesFiltradas.map((u) => u.id)}
-                    strategy={
-                      vista === "galeria"
-                        ? rectSortingStrategy
-                        : verticalListSortingStrategy
-                    }
-                  >
-                    {vista === "galeria" ? (
-                      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                        {unidadesFiltradas.map((unidad) => (
-                          <UnidadGalleryCard
-                            key={unidad.id}
-                            unidad={unidad}
-                            recursoCount={conteos[unidad.id] || 0}
-                            onOpen={() => abrirUnidad(unidad)}
-                            onEdit={() => startEditUnidad(unidad)}
-                            onDelete={() => handleDeleteUnidad(unidad.id)}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        {unidadesFiltradas.map((unidad) => (
-                          <UnidadListItem
-                            key={unidad.id}
-                            unidad={unidad}
-                            recursoCount={conteos[unidad.id] || 0}
-                            onOpen={() => abrirUnidad(unidad)}
-                            onEdit={() => startEditUnidad(unidad)}
-                            onDelete={() => handleDeleteUnidad(unidad.id)}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </SortableContext>
-                </DndContext>
-              ) : (
-                !showUnidadForm && (
-                  <div className="rounded-xl bg-ds-surface-container-low py-16 text-center">
-                    <p className="text-sm text-ds-on-surface-variant">
-                      No hay unidades en esta categoria. Crea la primera.
-                    </p>
-                  </div>
-                )
-              )}
-            </>
-          )}
-
-          {/* ========= RECURSOS DE UNA UNIDAD ========= */}
-          {unidadActiva && (
-            <>
-              <div className="mb-2">
-                <p className="text-sm text-ds-on-surface-variant">
-                  {etiquetaCategoria[unidadActiva.categoria]}
-                  {unidadActiva.descripcion && ` · ${unidadActiva.descripcion}`}
-                </p>
-              </div>
-
-              <div className="mb-8 flex items-center justify-between gap-3">
-                <h2 className="font-headline text-xl font-bold text-ds-on-surface">
-                  Material de la unidad
-                </h2>
-                {!showRecursoForm && (
-                  <Button
-                    onClick={() => setShowRecursoForm(true)}
-                    style={{
-                      backgroundColor:
-                        SECTION_COLORS[unidadActiva.categoria].accent,
-                      color: SECTION_COLORS[unidadActiva.categoria].onAccent,
-                    }}
-                    className="rounded-full transition-all hover:brightness-110"
-                  >
-                    <Plus className="mr-2 h-4 w-4" />
-                    Nuevo Material
-                  </Button>
-                )}
-              </div>
-
-              {showRecursoForm && (
-                <RecursoForm
-                  values={recursoForm}
-                  onChange={setRecursoForm}
-                  onSubmit={handleRecursoSubmit}
-                  onCancel={resetRecursoForm}
-                  editando={editingRecursoId !== null}
-                />
-              )}
-
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={handleRecursoDragEnd}
-              >
-                <SortableContext
-                  items={recursosDeUnidad.map((r) => r.id)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <div className="space-y-3">
-                    {recursosDeUnidad.map((recurso, index) => (
-                      <RecursoListItem
-                        key={recurso.id}
-                        recurso={recurso}
-                        index={index}
-                        onEdit={() => startEditRecurso(recurso)}
-                        onDelete={() => handleDeleteRecurso(recurso.id)}
-                      />
-                    ))}
-                  </div>
-                </SortableContext>
-              </DndContext>
-
-              {recursosDeUnidad.length === 0 && !showRecursoForm && (
-                <p className="py-12 text-center text-ds-on-surface-variant">
-                  Esta unidad aun no tiene material. Agrega el primero.
-                </p>
-              )}
-            </>
-          )}
+    <>
+      <Menu pantalla={pantalla} onIr={ir} onSalir={salir} />
+      <div className="px-4 pb-36 pt-6 lg:pb-16 lg:pl-[19rem] lg:pr-6">
+        {/* La clave rehace la pantalla al cambiar de una a otra, para que un
+            formulario no arranque con lo del anterior. */}
+        <main key={direccion} className="p-entra mx-auto max-w-6xl">
+          {contenido()}
         </main>
       </div>
-    </div>
+      <Confirmar pregunta={pregunta} onCerrar={cerrarPregunta} />
+      <AvisoFlotante aviso={aviso} onCerrar={cerrarAviso} />
+    </>
+  );
+}
+
+function NoEsta({ onIr }: { onIr: (p: Pantalla) => void }) {
+  return (
+    <>
+      <Encabezado
+        objeto="carpeta"
+        titulo="Esto ya no está"
+        detalle="Puede que se haya eliminado."
+      />
+      <Boton
+        onClick={() => onIr({ id: "unidades", categoria: CATEGORIA_INICIAL })}
+      >
+        Ver mis unidades
+      </Boton>
+    </>
   );
 }
